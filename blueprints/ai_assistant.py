@@ -819,28 +819,38 @@ def chat():
             ):
                 sem_num = intent['sem_num']
                 sem_generic_words = {
-                    'sem', 'semester', 'ki', 'ka', 'ke', 'ko', 'notes', 'note', 'project', 'projects',
-                    'practical', 'practicals', 'assignment', 'assignments', 'subject', 'subjects',
-                    'syllabus', 'pdf', 'doh', 'do', 'de', 'dedo', 'chahiye', 'give', 'me', 'all',
-                    'list', 'show', 'provide', 'bca', 'study', 'material', 'materials', '1st', '2nd',
-                    '3rd', '4th', '5th', '6th', '1', '2', '3', '4', '5', '6', 'please', 'pls',
+                    'what', 'which', 'are', 'is', 'the', 'in', 'of', 'for', 'and', 'or', 'to', 'tell', 'about',
+                    'sem', 'semester', 'ki', 'ka', 'ke', 'ko', 'kya', 'hai', 'hain', 'konsa', 'konse', 'kaun',
+                    'notes', 'note', 'project', 'projects', 'practical', 'practicals', 'assignment', 'assignments',
+                    'subject', 'subjects', 'course', 'courses', 'syllabus', 'pdf', 'doh', 'do', 'de', 'dedo',
+                    'chahiye', 'give', 'me', 'all', 'list', 'show', 'provide', 'bca', 'study', 'material',
+                    'materials', '1st', '2nd', '3rd', '4th', '5th', '6th', '1', '2', '3', '4', '5', '6',
+                    'please', 'pls', 'can', 'you', 'get', 'find', 'batao', 'bata',
                 }
                 q_tokens = [w for w in re.findall(r'[a-z0-9]+', ql_clean) if w not in sem_generic_words]
                 if not q_tokens:
                     from ai.syllabus_rag import get_semester_overview
-                    ov = get_semester_overview(sem_num)
-                    if ov['subjects']:
-                        lines = [
-                            f"### Semester {sem_num} — Available Subjects & Materials\n",
-                            f"We have **{ov['total_docs']} verified documents** across **{len(ov['subjects'])} subject area(s)** for **BCA Semester {sem_num}**:\n",
-                        ]
-                        dir_sources = []
+                    all_sems = sorted({
+                        (m[0] or m[1])
+                        for m in re.findall(r'\bsem(?:ester)?\s*[-:.]?\s*0?([1-6])\b|\b([1-6])(?:st|nd|rd|th)?\s*sem(?:ester)?\b', ql_clean)
+                    }) or [sem_num]
+                    lines = []
+                    dir_sources = []
+                    first_subj_example = "the subject"
+                    for s_num in all_sems:
+                        ov = get_semester_overview(s_num)
+                        if not ov['subjects']:
+                            continue
+                        if first_subj_example == "the subject":
+                            first_subj_example = ov['subjects'][0]['subject']
+                        lines.append(f"### Semester {s_num} — Available Subjects & Materials\n")
+                        lines.append(f"We have **{ov['total_docs']} verified documents** across **{len(ov['subjects'])} subject area(s)** for **BCA Semester {s_num}**:\n")
                         for idx_s, subj in enumerate(ov['subjects'], start=1):
                             cc_lbl = f" (`{subj['course_code']}`)" if subj['course_code'] else ""
                             doc_cnt = len(subj['docs'])
                             unit_cnt = len(subj['units'])
                             lines.append(f"{idx_s}. **{subj['subject']}**{cc_lbl} — {unit_cnt} syllabus unit(s), {doc_cnt} document(s)")
-                            for sd in subj['docs'][:3]:
+                            for sd in subj['docs'][:2]:
                                 lines.append(f"   - [{sd['name']}]({sd['url']})")
                                 dir_sources.append({
                                     'name': sd['name'],
@@ -849,10 +859,13 @@ def chat():
                                     'url': sd['url'],
                                     'score': 0.9,
                                 })
+                        lines.append("")
+                    if lines:
+                        sem_label = f"Semester {', '.join(all_sems)}" if len(all_sems) > 1 else f"Semester {all_sems[0]}"
                         lines.append(
-                            f"\n---\n**Would you like notes/materials for all subjects or a specific one?**\n"
-                            f"- Reply with a **subject name or code** (for example, `{ov['subjects'][0]['subject']}`), OR\n"
-                            f"- Reply **`all`** to get a combined overview of **all Semester {sem_num} subjects**."
+                            f"---\n**Would you like notes/materials for all subjects or a specific one?**\n"
+                            f"- Reply with a **subject name or code** (for example, `{first_subj_example}`), OR\n"
+                            f"- Reply **`all`** to get a combined overview of **all {sem_label} subjects**."
                         )
                         chooser_msg = "\n".join(lines)
                         assistant_msg = ChatHistory(
