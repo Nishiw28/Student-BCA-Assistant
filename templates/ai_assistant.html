@@ -736,9 +736,6 @@
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#kbModal">
           <i class="fas fa-book-open me-1"></i><span class="d-none d-sm-inline">Sources</span> ({{ indexed_docs|length }})
         </button>
-        <button type="button" id="clearChatBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete current conversation">
-          <i class="fas fa-trash-alt me-1"></i><span class="d-none d-sm-inline">Clear</span>
-        </button>
       </div>
     </header>
 
@@ -1463,21 +1460,12 @@ async function startNewChat() {
   } catch (e) {}
 }
 
-async function resetChatSession() {
-  try {
-    const res = await fetch('/ai/clear', { method: 'POST' });
-    if (res.ok) location.href = '/';
-  } catch (e) {}
-}
-
 if (chatForm && chatInput) {
   chatForm.addEventListener('submit', e => { e.preventDefault(); sendMessage(chatInput.value); });
   chatInput.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(chatInput.value); }
   });
 }
-const clearChatBtn = document.getElementById('clearChatBtn');
-if (clearChatBtn) clearChatBtn.addEventListener('click', resetChatSession);
 const newChatBtn = document.getElementById('newChatBtn');
 if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
 
