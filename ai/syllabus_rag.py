@@ -410,6 +410,8 @@ def match_syllabus_topic(query):
 
     m_sem = re.search(r"\bsem(?:ester)?\s*[-:.]?\s*0?([1-6])\b", ql)
     req_sem = m_sem.group(1) if m_sem else None
+    m_unit_q = re.search(r"\b(?:unit|chapter|chap|ch)\s*[-:.]?\s*0?(\d+)\b", ql)
+    req_unit = m_unit_q.group(1) if m_unit_q else None
     req_codes = re.findall(r"\b(?:ai[- ]?)?(\d{3}(?:-\d{2})?)\b", ql)
 
     q_emb = embed_text(query + (" " + " ".join(expanded_terms) if expanded_terms else ""))
@@ -467,8 +469,12 @@ def match_syllabus_topic(query):
         score += 0.08 * min(len(body_hits), 4)
         if code_hit:
             score += 0.60
+            if "601" in req_codes and (t.course_code or "").upper() == "AI-601-01":
+                score += 0.25
         if req_sem and t.semester == req_sem:
             score += 0.15
+        if req_unit and (t.unit_number or "") == req_unit:
+            score += 0.30
 
         if score > best_score:
             best_score = score

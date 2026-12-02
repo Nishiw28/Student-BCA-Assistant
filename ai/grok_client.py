@@ -254,8 +254,9 @@ def get_grok_response(
                 else (
                     "The topic matches the BCA syllabus above, BUT matching college notes for this semester/subject did not contain sufficient information. "
                     "Start by displaying the **Semester**, **Subject**, and **Unit**, add a clear notice under '### Notice on College Notes' explaining "
-                    "that the uploaded college notes for this subject did not contain sufficient information, and then provide a complete answer under "
-                    "'### Verified Information (Web Search)' using ONLY the verified web context and clickable [Title](URL) links provided below."
+                    "that the uploaded college notes for this subject did not contain sufficient information, and then provide complete, exam-ready BCA study notes under "
+                    "'### Study Notes (Web & Academic Knowledge)' using the verified web context (if relevant) and reliable academic knowledge. "
+                    "Ignore any off-topic web snippets and never invent citations."
                 )
             )
         ),

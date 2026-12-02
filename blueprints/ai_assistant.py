@@ -640,8 +640,10 @@ def chat():
                             resolved_query, syllabus_match, top_k=8 if format_info.get('is_detailed') else 6
                         )
                         if not doc_context:
+                            clean_ut = re.sub(r"\bl\.\s*I\b.*$", "", syllabus_match.get("unit_title", "")).strip()
+                            syl_q = f"{syllabus_match['subject']} {clean_ut}".strip()
                             web_context, web_citations = search_web_knowledge(
-                                _prepare_web_search_query(resolved_query), max_results=4, deep_fetch=True
+                                syl_q or _prepare_web_search_query(resolved_query), max_results=4, deep_fetch=True
                             )
                 except Exception as sym_err:
                     print("Syllabus matching fallback warning:", sym_err)

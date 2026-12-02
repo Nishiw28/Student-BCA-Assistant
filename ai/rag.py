@@ -592,7 +592,7 @@ def extract_subject_intent(query):
     if m_sem:
         sem_hint = m_sem.group(1)
 
-    m_unit = re.search(r'\bunit\s*[-:.]?\s*(\d+)\b', ql)
+    m_unit = re.search(r'\b(?:unit|chapter|chap|ch)\s*[-:.]?\s*(\d+)\b', ql)
     requested_unit = m_unit.group(1) if m_unit else None
 
     return {
