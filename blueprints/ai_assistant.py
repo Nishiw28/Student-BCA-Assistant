@@ -20,6 +20,7 @@ def _get_current_student():
         session.pop('student_email', None)
         session.pop('student_name', None)
         return None
+    session.permanent = True
     return student
 
 def render_chat_desk():
@@ -385,6 +386,7 @@ def student_register():
     db.session.commit()
 
     session.pop('conversation_id', None)
+    session.permanent = True
     session['student_id'] = student.id
     session['student_email'] = student.email
     session['student_name'] = student.name
@@ -403,6 +405,7 @@ def student_login():
         return jsonify({'error': 'Invalid email or password.'}), 401
 
     session.pop('conversation_id', None)
+    session.permanent = True
     session['student_id'] = student.id
     session['student_email'] = student.email
     session['student_name'] = student.name
