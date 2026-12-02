@@ -597,9 +597,15 @@ def chat():
                 target_page=target_page,
             )
             # If uploaded document only partially covers or does not contain the answer, supplement with Web Search
+            # Skip web search for section-number queries (e.g. 3.4) or pure document overview queries (e.g. "isma kya hai")
             is_section_ref_only = bool(re.search(r"\b\d+\.\d+\b", resolved_query))
+            is_doc_overview = bool(re.search(
+                r"\b(?:what\s+is\s+(?:this|the)\s+(?:doc|document|pdf|file)|summarize|summary|overview|explain\s+this|kya\s+hai|isma|issme|ish\s+doc|kiska\s+form|kiske\s+bare)\b",
+                resolved_query.lower(),
+            ))
             needs_web_fill = (
-                (doc_relevance in ('none', 'partial'))
+                (doc_relevance == 'none')
+                or (doc_relevance == 'partial' and not is_doc_overview and not is_section_ref_only)
                 or any(k in resolved_query.lower() for k in ('including ', 'and also ', 'missing', 'additional'))
             ) and not (doc_relevance == 'none' and is_section_ref_only)
             if needs_web_fill and target_page is None:

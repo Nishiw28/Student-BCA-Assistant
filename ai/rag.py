@@ -691,7 +691,7 @@ RAG_STOPWORDS = {
     'main', 'point', 'points', 'key', 'important', 'content', 'contents', 'read', 'entire', 'whole',
     'india', 'indian', 'pm', 'cm', 'prime', 'minister', 'chief', 'president', 'current', 'latest', 'today', 'todays',
     'news', 'weather', 'gujarat', 'modi', 'narendra',
-    'yeh', 'ye', 'woh', 'wo', 'iska', 'iski', 'iske', 'isko', 'uska', 'uski', 'uske', 'isme', 'ish', 'iss', 'likha', 'samjhao', 'samjha',
+    'yeh', 'ye', 'woh', 'wo', 'iska', 'iski', 'iske', 'isko', 'uska', 'uski', 'uske', 'isme', 'isma', 'issme', 'ish', 'iss', 'kiska', 'kiski', 'kiske', 'likha', 'samjhao', 'samjha',
     'ki', 'ke', 'ka', 'ko', 'se', 'seh', 'ma', 'me', 'mein', 'banakar', 'banao', 'bnakar', 'doh', 'do', 'dedo', 'extract',
     'karke', 'karka', 'chahiye', 'mujhe', 'batao', 'btao', 'bata', 'agar', 'user', 'hai', 'haii', 'kya', 'kyaa', 'dekho', 'padho', 'karo', 'kro',
     'sem', 'semester', 'subject', 'subjects', 'paper', 'papers', 'code',
@@ -932,6 +932,28 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
                 context_parts.append(cleaned_chunk)
 
     if not context_parts:
+        if doc_ids:
+            ordered = sorted(chunks, key=lambda c: (c.document_id, c.chunk_index))[:min(top_k, 4)]
+            fallback_parts = []
+            fallback_sources = []
+            for c in ordered:
+                doc = docs_map.get(c.document_id)
+                if not doc:
+                    continue
+                cleaned_chunk = clean_extracted_text(c.content)
+                page_m = re.search(r'\[Page\s+(\d+)\]', cleaned_chunk)
+                p_label = f" (Page {page_m.group(1)})" if page_m else ""
+                fallback_parts.append(f"[Document: {doc.original_name}{p_label}]\n{cleaned_chunk}")
+                if not any(s.get('doc_id') == doc.id for s in fallback_sources):
+                    fallback_sources.append({
+                        'name': doc.original_name,
+                        'source': doc.original_name,
+                        'doc_id': doc.id,
+                        'url': f'/ai/document/{doc.id}',
+                        'score': 0.5,
+                    })
+            if fallback_parts:
+                return '\n\n'.join(fallback_parts), fallback_sources, 'partial'
         return '', [], 'none'
 
     # Verify full term coverage across all returned chunks (detect partial answers when e.g. 'pooling' is missing)
