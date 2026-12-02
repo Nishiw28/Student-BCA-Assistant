@@ -171,8 +171,10 @@ def student_upload_document():
     ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else ''
     if ext == 'doc':
         return jsonify({'error': 'Legacy .doc format is not supported directly. Please save as .docx or .pdf and attach again.'}), 400
-    if ext not in {'pdf', 'docx', 'txt', 'md', 'csv'}:
-        return jsonify({'error': 'Supported formats for chat attachments are PDF, DOCX, TXT, MD, and CSV.'}), 400
+    if ext == 'ppt':
+        return jsonify({'error': 'Legacy .ppt format is not supported directly. Please save as .pptx or .pdf and attach again.'}), 400
+    if ext not in {'pdf', 'docx', 'pptx', 'txt', 'md', 'csv'}:
+        return jsonify({'error': 'Supported formats for chat attachments are PDF, DOCX, PPTX, TXT, MD, and CSV.'}), 400
 
     from werkzeug.utils import secure_filename
     from ai.rag import process_document

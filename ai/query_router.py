@@ -38,12 +38,12 @@ COLLEGE_KEYWORDS = (
 UPLOADED_DOC_TRIGGERS = (
     "uploaded document", "uploaded file", "uploaded pdf", "uploaded doc", "uploaded notes",
     "attached document", "attached file", "attached pdf", "attached doc", "attached notes",
-    "this pdf", "this document", "this doc", "this file", "these notes", "these documents",
-    "the pdf", "the doc", "the attached", "the uploaded", "attachment", "my doc",
-    "from my notes", "from my file", "from my pdf", "from my doc", "from this file",
-    "from this pdf", "from this doc", "from this document", "summarize this", "summarise this",
-    "explain this pdf", "explain this document", "explain this doc", "explain this", "read this",
-    "read it", "main points", "key points", "isme kya", "isma", "issme", "ish doc", "iss doc", "ish pdf", "iss pdf",
+    "this pdf", "this document", "this doc", "this file", "this ppt", "this pptx", "these notes", "these documents",
+    "the pdf", "the doc", "the ppt", "the attached", "the uploaded", "attachment", "my doc", "my ppt",
+    "from my notes", "from my file", "from my pdf", "from my doc", "from my ppt", "from this file",
+    "from this pdf", "from this doc", "from this ppt", "from this document", "summarize this", "summarise this",
+    "explain this pdf", "explain this document", "explain this doc", "explain this ppt", "explain this", "read this",
+    "read it", "main points", "key points", "isme kya", "isma", "issme", "ish doc", "iss doc", "ish pdf", "iss pdf", "ish ppt", "iss ppt",
     "ish file", "iss file", "ma kya", "me kya", "kya hai", "kiska form", "kiske bare", "make notes from this", "notes from this",
     "in the document", "in this pdf", "in this doc", "mentioned in the document", "given in these notes",
 )

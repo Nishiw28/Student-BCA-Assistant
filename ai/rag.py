@@ -277,6 +277,34 @@ def extract_text_from_file(filepath, file_type):
         except Exception as e:
             print(f"DOCX extraction error on {filepath}: {e}")
             return ''
+    elif file_type == 'pptx':
+        try:
+            from pptx import Presentation
+            prs = Presentation(filepath)
+            slide_parts = []
+            for idx, slide in enumerate(prs.slides, start=1):
+                lines = []
+                for shape in slide.shapes:
+                    if shape.has_text_frame:
+                        for p in shape.text_frame.paragraphs:
+                            txt = p.text.strip()
+                            if txt:
+                                lines.append(txt)
+                    if shape.has_table:
+                        for row in shape.table.rows:
+                            row_text = ' | '.join(cell.text.strip() for cell in row.cells if cell.text.strip())
+                            if row_text:
+                                lines.append(row_text)
+                if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
+                    notes_txt = slide.notes_slide.notes_text_frame.text.strip()
+                    if notes_txt:
+                        lines.append(f"Speaker Notes: {notes_txt}")
+                if lines:
+                    slide_parts.append(f"[Page {idx} - Slide {idx}]\n" + '\n'.join(lines))
+            return clean_extracted_text('\n\n'.join(slide_parts))
+        except Exception as e:
+            print(f"PPTX extraction error on {filepath}: {e}")
+            return ''
     return ''
 
 def process_document(doc_id, filepath, file_type):

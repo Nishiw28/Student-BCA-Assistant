@@ -833,11 +833,11 @@
         {% endfor %}
       </div>
       <form id="chatForm" class="prompt-box">
-        <input type="file" id="chatDocInput" class="d-none" accept=".pdf,.docx,.txt,.md,.csv">
-        <button type="button" id="attachDocBtn" class="attach-icon-btn" title="Attach PDF, DOCX, or TXT document" onclick="document.getElementById('chatDocInput').click()">
+        <input type="file" id="chatDocInput" class="d-none" accept=".pdf,.docx,.pptx,.txt,.md,.csv">
+        <button type="button" id="attachDocBtn" class="attach-icon-btn" title="Attach PDF, DOCX, PPTX, or TXT document" onclick="document.getElementById('chatDocInput').click()">
           <i class="fas fa-paperclip"></i>
         </button>
-        <textarea id="chatInput" class="prompt-textarea" rows="1" placeholder="Ask Student BCA Assistant anything, or attach a PDF/DOCX/TXT..." autofocus></textarea>
+        <textarea id="chatInput" class="prompt-textarea" rows="1" placeholder="Ask Student BCA Assistant anything, or attach a PDF/DOCX/PPTX/TXT..." autofocus></textarea>
         <button type="submit" id="sendBtn" class="send-circle-btn" title="Send message">
           <i class="fas fa-arrow-up"></i>
         </button>

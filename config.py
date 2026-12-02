@@ -25,7 +25,7 @@ class Config:
     UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads')
     KNOWLEDGE_BASE_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'knowledge_base')
     MAX_CONTENT_LENGTH = 500 * 1024 * 1024  # Increased to 500MB for large files and handbooks
-    ALLOWED_EXTENSIONS = {'pdf', 'docx', 'txt', 'zip'}
+    ALLOWED_EXTENSIONS = {'pdf', 'docx', 'pptx', 'txt', 'zip'}
     ADMIN_USERNAME = os.environ.get('ADMIN_USERNAME', 'admin')
     ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', '')
     SESSION_COOKIE_HTTPONLY = True
