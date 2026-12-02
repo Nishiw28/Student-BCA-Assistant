@@ -256,16 +256,30 @@ def route_query(query, conversation_history=None, active_uploaded_doc_ids=None):
             "format_info": format_info,
         }
 
-    # 2. Check explicit user-uploaded / attached documents in the conversation
+    # 2. Detect explicit college / NCSC / VNSGU / BCA curriculum cues first so college queries
+    # aren't hijacked by an unrelated attached file in the same conversation
+    has_course_code = any(re.search(rf"\b{re.escape(c)}\b", ql) for c in COLLEGE_COURSE_CODES)
+    has_college_kw = any(re.search(rf"\b{re.escape(k)}\b", ql) for k in COLLEGE_KEYWORDS)
+    is_college_query = has_college_kw or has_course_code
+    if not is_college_query and any(re.search(rf"\b{re.escape(w)}\b", ql) for w in ("narmada", "ncsc", "vnsgu", "gcas")):
+        is_college_query = True
+
+    # 3. Check explicit user-uploaded / attached documents in the conversation
     has_uploaded_docs = bool(active_uploaded_doc_ids)
     explicit_doc_ref = any(t in ql for t in UPLOADED_DOC_TRIGGERS) or target_page is not None
-    # Also check if user refers to "this" / "attached" / asks a study question while uploaded docs are attached
     is_who_person_q = bool(
         re.search(r"\bwho\s+(?:is|was)\s+(?:the\s+)?[a-z]", ql)
         and not any(k in ql for k in ("who should pursue bca", "who is eligible", "who are you"))
     )
-    if has_uploaded_docs and (explicit_doc_ref or (not any(w in ql for w in WEB_TIME_SENSITIVE_TRIGGERS) and not is_who_person_q)):
-        # If user asks a time-sensitive current affairs question (e.g., PM of India) even while a PDF is attached, route to web_search!
+    if has_uploaded_docs and (
+        explicit_doc_ref
+        or (
+            not is_college_query
+            and not any(w in ql for w in WEB_TIME_SENSITIVE_TRIGGERS)
+            and not is_who_person_q
+        )
+    ):
+        # Route to uploaded_doc unless the user explicitly asks a college/syllabus or time-sensitive query without referencing the attachment
         return {
             "route": "uploaded_doc",
             "clarification_message": None,
