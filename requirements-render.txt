@@ -11,4 +11,5 @@ numpy
 scikit-learn
 Pillow
 reportlab
+python-pptx
 matplotlib

@@ -106,6 +106,10 @@ def detect_response_format(query):
     is_definition = bool(re.match(r"^(what is|what are|define|meaning of)\b", ql)) and not is_comparison and not is_detailed and not is_two_lines
     wants_diagram = any(w in ql for w in ("diagram", "flowchart", "flow chart", "visual", "architecture")) or is_architecture or is_process
     wants_pdf = any(w in ql for w in ("download as pdf", "generate a pdf", "generate pdf", "as pdf", "in pdf", "pdf format", "export pdf", "download pdf"))
+    wants_pptx = any(w in ql for w in (
+        "ppt", "pptx", "powerpoint", "presentation", "slide deck", "slides",
+        "ppt bana", "ppt banao", "make a ppt", "generate ppt", "create ppt", "export ppt"
+    ))
 
     if is_two_lines:
         target_length = "two_lines"
@@ -154,6 +158,7 @@ def detect_response_format(query):
         "is_definition": is_definition,
         "wants_diagram": wants_diagram,
         "wants_pdf": wants_pdf,
+        "wants_pptx": wants_pptx,
     }
 
 

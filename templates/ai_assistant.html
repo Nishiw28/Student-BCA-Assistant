@@ -772,6 +772,7 @@
                     <button type="button" class="feedback-btn" onclick="sendFeedback(this, {{ msg.id }}, 'up')" title="Helpful"><i class="far fa-thumbs-up"></i> Helpful</button>
                     <button type="button" class="feedback-btn" onclick="sendFeedback(this, {{ msg.id }}, 'down')" title="Not helpful"><i class="far fa-thumbs-down"></i></button>
                     <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'pdf')" title="Download Notes as PDF"><i class="fas fa-file-pdf text-danger"></i> Download PDF</button>
+                    <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'pptx')" title="Download Presentation as PPTX"><i class="fas fa-file-powerpoint text-warning"></i> Download PPT</button>
                     <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'txt')" title="Download Notes as Text (.txt)"><i class="fas fa-file-alt text-primary"></i> Download TXT</button>
                   </div>
                 </div>
@@ -1204,6 +1205,7 @@ function appendMessage(role, text, sources = [], contextPreview = '', messageId 
       <button type="button" class="feedback-btn" onclick="sendFeedback(this, ${messageId}, 'up')" title="Helpful"><i class="far fa-thumbs-up"></i> Helpful</button>
       <button type="button" class="feedback-btn" onclick="sendFeedback(this, ${messageId}, 'down')" title="Not helpful"><i class="far fa-thumbs-down"></i></button>
       <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'pdf')" title="Download Notes as PDF"><i class="fas fa-file-pdf text-danger"></i> Download PDF</button>
+      <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'pptx')" title="Download Presentation as PPTX"><i class="fas fa-file-powerpoint text-warning"></i> Download PPT</button>
       <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'txt')" title="Download Notes as Text (.txt)"><i class="fas fa-file-alt text-primary"></i> Download TXT</button>
     `;
     wrap.appendChild(fbBar);
@@ -1243,8 +1245,8 @@ async function sendFeedback(btn, messageId, rating) {
 
 async function downloadNotesFile(btn, messageId, format) {
   const originalHtml = btn.innerHTML;
-  const endpoint = format === 'txt' ? '/ai/download-txt' : '/ai/download-pdf';
-  const fallbackName = format === 'txt' ? 'NCSC_BCA_Notes.txt' : 'NCSC_BCA_Notes.pdf';
+  const endpoint = format === 'txt' ? '/ai/download-txt' : (format === 'pptx' ? '/ai/download-pptx' : '/ai/download-pdf');
+  const fallbackName = format === 'txt' ? 'NCSC_BCA_Notes.txt' : (format === 'pptx' ? 'NCSC_BCA_Presentation.pptx' : 'NCSC_BCA_Notes.pdf');
   btn.disabled = true;
   btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Preparing ${format.toUpperCase()}...`;
   try {
@@ -1368,6 +1370,15 @@ async function sendMessage(message) {
           pdfBtn.style.background = '#fef2f2';
           pdfBtn.style.color = '#b91c1c';
           pdfBtn.style.fontWeight = '600';
+        }
+      }
+      if (data.wants_pptx && msgRow) {
+        const pptBtn = msgRow.querySelector('.feedback-btn[title*="PPTX"]');
+        if (pptBtn) {
+          pptBtn.style.borderColor = '#d97706';
+          pptBtn.style.background = '#fffbeb';
+          pptBtn.style.color = '#b45309';
+          pptBtn.style.fontWeight = '600';
         }
       }
     } else {

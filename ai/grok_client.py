@@ -315,6 +315,8 @@ def get_grok_response(
             fmt_hints.append("Separate Advantages and Disadvantages under distinct `### Advantages` and `### Disadvantages` headings.")
         if format_info.get("is_numerical"):
             fmt_hints.append("Show Given Data, Formula, Step-by-Step Calculation, and Final Answer clearly.")
+        if format_info.get("wants_pptx"):
+            fmt_hints.append("PRESENTATION / SLIDE MODE: Structure the answer into 6-10 clear slide sections using '## Slide Title' headings with 3-5 concise bullet points per section so it exports cleanly to PowerPoint (.pptx).")
         if fmt_hints:
             messages.append({"role": "system", "content": "FORMAT REQUIREMENTS: " + " ".join(fmt_hints)})
 

@@ -555,6 +555,8 @@ def chat():
             format_info['is_two_lines'] = orig_fmt['is_two_lines']
         if orig_fmt.get('wants_pdf'):
             format_info['wants_pdf'] = True
+        if orig_fmt.get('wants_pptx'):
+            format_info['wants_pptx'] = True
         target_page = routing['target_page']
         intent = extract_subject_intent(resolved_query)
         notes_mode = (intent['is_notes_request'] or format_info.get('is_notes', False)) and not format_info.get('is_two_lines') and not format_info.get('is_transform_followup')
@@ -962,6 +964,7 @@ def chat():
             'conversation_id': conv_id,
             'conversation_title': conv_title,
             'wants_pdf': format_info.get('wants_pdf', False),
+            'wants_pptx': format_info.get('wants_pptx', False),
         })
 
     except Exception as e:
@@ -1032,6 +1035,27 @@ def download_notes_txt():
     return send_file(
         txt_buf,
         mimetype='text/plain; charset=utf-8',
+        as_attachment=True,
+        download_name=filename
+    )
+
+
+@ai_bp.route('/download-pptx', methods=['POST'])
+def download_notes_pptx():
+    """Exports any assistant answer / generated slides as a styled 16:9 PowerPoint (.pptx) deck."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+
+    markdown_text, title, sources, err_resp = _resolve_export_payload(student)
+    if err_resp:
+        return err_resp
+
+    from ai.ppt_exporter import generate_notes_pptx
+    pptx_buf, filename = generate_notes_pptx(markdown_text, title=title or None, sources=sources)
+    return send_file(
+        pptx_buf,
+        mimetype='application/vnd.openxmlformats-officedocument.presentationml.presentation',
         as_attachment=True,
         download_name=filename
     )
