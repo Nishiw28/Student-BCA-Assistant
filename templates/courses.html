@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Courses & Departments – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Courses</li>
+      </ol>
+    </nav>
+    <h1>Courses & Departments</h1>
+    <p class="lead mb-0 opacity-75">Undergraduate and postgraduate programs affiliated to Veer Narmad South Gujarat University (VNSGU).</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Academic Programs</h2>
+      <p class="section-subtitle">Explore our 6 degree programs across Computing, Science, Commerce, and Management</p>
+    </div>
+
+    <div class="row g-4">
+      {% set courses = [
+        {
+          'slug': 'bca',
+          'code': 'BCA',
+          'name': 'Bachelor of Computer Applications',
+          'level': 'Undergraduate',
+          'duration': '3 Years (6 Semesters)',
+          'eligibility': '12th Pass (Science / Commerce with English)',
+          'icon': 'fa-laptop-code',
+          'color': '#1a237e',
+          'desc': 'Comprehensive application-oriented computing program covering programming languages, web technologies, databases, networking, and software engineering.'
+        },
+        {
+          'slug': 'bsc-cs',
+          'code': 'B.Sc. CS',
+          'name': 'B.Sc. Computer Science',
+          'level': 'Undergraduate',
+          'duration': '3 Years (6 Semesters)',
+          'eligibility': '12th Pass (Science stream)',
+          'icon': 'fa-microchip',
+          'color': '#283593',
+          'desc': 'Science-focused computing degree emphasizing theoretical foundations, algorithms, mathematics, operating systems, and system architecture.'
+        },
+        {
+          'slug': 'bcom',
+          'code': 'B.Com',
+          'name': 'Bachelor of Commerce',
+          'level': 'Undergraduate',
+          'duration': '3 Years (6 Semesters)',
+          'eligibility': '12th Pass (Commerce / Equivalent)',
+          'icon': 'fa-chart-line',
+          'color': '#1565c0',
+          'desc': 'Strong foundation in financial accounting, corporate law, taxation, economics, auditing, and business management.'
+        },
+        {
+          'slug': 'bba',
+          'code': 'BBA',
+          'name': 'Bachelor of Business Administration',
+          'level': 'Undergraduate',
+          'duration': '3 Years (6 Semesters)',
+          'eligibility': '12th Pass (Any stream)',
+          'icon': 'fa-briefcase',
+          'color': '#0277bd',
+          'desc': 'Management degree developing leadership, marketing, human resources, finance, and entrepreneurial skills.'
+        },
+        {
+          'slug': 'mba',
+          'code': 'MBA',
+          'name': 'Master of Business Administration',
+          'level': 'Postgraduate',
+          'duration': '2 Years (4 Semesters)',
+          'eligibility': 'Graduation in any discipline (per VNSGU/GCAS norms)',
+          'icon': 'fa-building',
+          'color': '#01579b',
+          'desc': 'Advanced postgraduate management program focusing on strategic leadership, organizational behavior, finance, marketing, and operations.'
+        },
+        {
+          'slug': 'msc',
+          'code': 'M.Sc.',
+          'name': 'Master of Science',
+          'level': 'Postgraduate',
+          'duration': '2 Years (4 Semesters)',
+          'eligibility': 'B.Sc. in relevant discipline (per VNSGU norms)',
+          'icon': 'fa-flask',
+          'color': '#006064',
+          'desc': 'Postgraduate science program offering specialized subject mastery, laboratory research, and analytical problem solving.'
+        }
+      ] %}
+
+      {% for c in courses %}
+      <div class="col-lg-4 col-md-6 fade-up">
+        <div class="card h-100 p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="icon-box" style="background:{{ c.color }}18;color:{{ c.color }};">
+              <i class="fas {{ c.icon }}"></i>
+            </div>
+            <span class="badge" style="background:{{ c.color }};">{{ c.level }}</span>
+          </div>
+          <span class="small fw-bold text-uppercase" style="color:var(--accent);">{{ c.code }}</span>
+          <h4 class="mt-1 mb-2" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;font-size:1.25rem;">{{ c.name }}</h4>
+          <p class="small text-muted flex-grow-1" style="line-height:1.7;">{{ c.desc }}</p>
+          <div class="border-top pt-3 mt-3 small">
+            <div class="mb-1"><i class="fas fa-clock me-2 text-primary-custom"></i><strong>Duration:</strong> {{ c.duration }}</div>
+            <div class="mb-3"><i class="fas fa-check-circle me-2 text-success"></i><strong>Eligibility:</strong> {{ c.eligibility }}</div>
+            <a href="{{ url_for('courses.detail', course_name=c.slug) }}" class="btn btn-primary w-100">
+              View Course Details <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="card p-4 p-lg-5 fade-up" style="border-left:5px solid var(--accent);">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Interested in Computer Applications?</h3>
+          <p class="text-muted mb-0">Check out our dedicated Explore BCA guide with semester-by-semester overview, career roadmap, and interactive career quiz.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('bca.index') }}" class="btn btn-accent btn-lg"><i class="fas fa-laptop-code me-2"></i>Explore BCA Guide</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

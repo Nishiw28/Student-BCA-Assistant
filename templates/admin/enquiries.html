@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Student Enquiries – NCSC Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+  .admin-sidebar { background: var(--primary); min-height: calc(100vh - 76px); color: white; border-radius: var(--radius); }
+  .admin-nav-link { color: rgba(255,255,255,0.8); padding: 10px 16px; border-radius: 8px; display: flex; align-items: center; gap: 10px; text-decoration: none; transition: var(--transition); font-size: 0.92rem; font-weight: 500; }
+  .admin-nav-link:hover, .admin-nav-link.active { background: rgba(255,255,255,0.15); color: white; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" style="background:#f5f7fb;min-height:80vh;">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-3">
+        <div class="admin-sidebar p-3 p-lg-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom border-white border-opacity-25">
+            <i class="fas fa-user-shield fs-4 text-warning"></i>
+            <div><h6 class="mb-0 fw-bold">Admin Panel</h6><small class="opacity-75">NCSC Bharuch</small></div>
+          </div>
+          <nav class="d-flex flex-column gap-2">
+            <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-link"><i class="fas fa-tachometer-alt"></i>Dashboard</a>
+            <a href="{{ url_for('admin.documents') }}" class="admin-nav-link"><i class="fas fa-file-upload"></i>Knowledge Documents</a>
+            <a href="{{ url_for('admin.enquiries') }}" class="admin-nav-link active"><i class="fas fa-envelope-open-text"></i>Enquiries</a>
+            <a href="{{ url_for('admin.announcements') }}" class="admin-nav-link"><i class="fas fa-bullhorn"></i>Announcements</a>
+            <hr class="border-white border-opacity-25 my-2">
+            <a href="{{ url_for('admin.logout') }}" class="admin-nav-link text-warning"><i class="fas fa-sign-out-alt"></i>Logout</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="col-lg-9">
+        <h2 class="mb-4" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Student Enquiries</h2>
+
+        <div class="card p-4">
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Name</th>
+                  <th>Email / Phone</th>
+                  <th>Course</th>
+                  <th>Message</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for enq in enquiries %}
+                <tr>
+                  <td class="fw-semibold">{{ enq.name }}</td>
+                  <td class="small">
+                    <div>{{ enq.email }}</div>
+                    {% if enq.phone %}<div class="text-muted">{{ enq.phone }}</div>{% endif %}
+                  </td>
+                  <td><span class="badge bg-primary">{{ enq.course_interest or 'General' }}</span></td>
+                  <td class="small text-muted" style="max-width:240px;">{{ enq.message }}</td>
+                  <td class="small text-muted">{{ enq.created_at.strftime('%Y-%m-%d') if enq.created_at else '' }}</td>
+                  <td>
+                    <span id="statusBadge{{ enq.id }}" class="badge {{ 'bg-warning text-dark' if enq.status == 'new' else 'bg-success' }}">
+                      {{ enq.status }}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    {% if enq.status == 'new' %}
+                    <button type="button" id="readBtn{{ enq.id }}" class="btn btn-sm btn-primary" onclick="markRead({{ enq.id }})">
+                      <i class="fas fa-check me-1"></i>Mark Read
+                    </button>
+                    {% else %}
+                    <span class="small text-muted">Reviewed</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No enquiries received yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function markRead(id) {
+  const res = await fetch(`/admin/enquiries/${id}/read`, { method: 'POST' });
+  if (res.ok) {
+    const badge = document.getElementById(`statusBadge${id}`);
+    badge.className = 'badge bg-success';
+    badge.textContent = 'read';
+    const btn = document.getElementById(`readBtn${id}`);
+    if (btn) btn.outerHTML = '<span class="small text-muted">Reviewed</span>';
+  }
+}
+</script>
+{% endblock %}

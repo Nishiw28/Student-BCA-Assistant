@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Principal's Desk – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Principal's Desk</li>
+      </ol>
+    </nav>
+    <h1>From the Principal's Desk</h1>
+    <p class="lead mb-0 opacity-75">Leadership dedicated to academic rigor and student success.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-10 fade-up">
+        <div class="card p-4 p-lg-5" style="border-radius:var(--radius-lg);">
+          <div class="row g-4 align-items-center">
+            <div class="col-md-4 text-center">
+              <div class="p-3 bg-light-custom rounded-4">
+                <img src="/static/images/kaushal_sir.jpg" alt="Dr. Kaushal Patel"
+                     class="img-fluid rounded-circle shadow-sm mb-3"
+                     style="width:200px;height:200px;object-fit:cover;border:4px solid white;"
+                     onerror="this.src='https://ui-avatars.com/api/?name=Dr+Kaushal+Patel&background=1a237e&color=fff&size=200'">
+                <h4 class="mb-1" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Dr. Kaushal Patel</h4>
+                <p class="mb-1 fw-semibold" style="color:var(--accent);font-size:0.9rem;">Principal</p>
+                <p class="small text-muted mb-0">Narmada College of Science & Commerce, Bharuch</p>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <div class="section-divider mb-3"></div>
+              <h2 class="section-title mb-3" style="font-size:1.8rem;">Message to Students & Parents</h2>
+              <p style="color:var(--text-secondary);line-height:1.85;">
+                Welcome to Narmada College of Science & Commerce (NCSC), Bharuch. Affiliated to Veer Narmad South Gujarat University (VNSGU) and managed by the Narmada Education & Scientific Research Society, our institution is dedicated to providing quality higher education in a supportive, disciplined, and intellectually stimulating environment.
+              </p>
+              <p style="color:var(--text-secondary);line-height:1.85;">
+                Guided by our motto <em>"विज्ञानं यज्ञं तनुते"</em>, we believe education extends beyond classrooms and textbooks. Through dedicated faculty mentorship, hands-on laboratory training, library resources, and vibrant cultural and NSS activities, we strive to prepare students for both professional success and responsible citizenship.
+              </p>
+              <div class="alert alert-info border-0 mt-4 mb-0" style="background:var(--light);color:var(--primary);">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Note:</strong> Official circulars, notices, and the full verified Principal's address are available through the college office and the official website
+                <a href="https://new.narmadacollege.ac.in/" target="_blank" class="fw-semibold text-decoration-underline">new.narmadacollege.ac.in</a>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact College Section -->
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="row justify-content-center text-center">
+      <div class="col-lg-7 fade-up">
+        <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Connect with the College</h3>
+        <p class="text-muted mb-4">Have questions for the administration or want to schedule a campus visit? Reach out to our office.</p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+          <a href="{{ url_for('main.contact') }}" class="btn btn-primary"><i class="fas fa-envelope me-2"></i>Contact & Enquiry</a>
+          <a href="{{ url_for('admissions.index') }}" class="btn btn-accent"><i class="fas fa-graduation-cap me-2"></i>Admissions Info</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Scholarships & Financial Assistance – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('admissions.index') }}" class="text-white-50 text-decoration-none">Admissions</a></li>
+        <li class="breadcrumb-item active text-white">Scholarships</li>
+      </ol>
+    </nav>
+    <h1>Scholarships & Financial Assistance</h1>
+    <p class="lead mb-0 opacity-75">Supporting deserving students through government and merit-based scholarship schemes.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="alert alert-info border-0 p-4 mb-5 fade-up" style="background:var(--light);color:var(--primary);border-left:5px solid var(--accent) !important;border-radius:var(--radius);">
+      <i class="fas fa-info-circle me-2"></i>
+      <strong>Important Notice:</strong> Scholarship schemes, eligibility criteria, income limits, and application procedures change from time to time. Please contact the college office for current and official information.
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box mb-3"><i class="fas fa-hands-helping"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">SC / ST & Reserved Category Schemes</h4>
+          <p class="small text-muted mb-0" style="line-height:1.8;">
+            Eligible students belonging to SC, ST, SEBC/OBC, and other reserved categories may apply for state and central government post-matric scholarship schemes (such as Digital Gujarat / National Scholarship Portal) subject to official norms.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box icon-box-accent mb-3"><i class="fas fa-award"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">General Merit & State Schemes</h4>
+          <p class="small text-muted mb-0" style="line-height:1.8;">
+            Meritorious and economically eligible students may explore state-level merit scholarships (e.g., MYSY or similar Gujarat government schemes) based on academic scores and official eligibility rules.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box mb-3"><i class="fas fa-clock"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">College Office Assistance</h4>
+          <p class="small text-muted mb-3" style="line-height:1.8;">
+            For scholarship form verification, bonafide certificates, and current deadlines, visit the NCSC administrative office.
+          </p>
+          <div class="bg-light-custom p-3 rounded-3 small mt-auto">
+            <strong><i class="fas fa-clock me-1 text-accent"></i>Office Timing:</strong> Approximately 11:00 AM – 5:00 PM
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--light);">
+  <div class="container text-center fade-up">
+    <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Questions About Scholarships?</h3>
+    <p class="text-muted mx-auto mb-4" style="max-width:550px;">Contact the college office directly during working hours (~11 AM – 5 PM) or send an enquiry online.</p>
+    <a href="{{ url_for('main.contact') }}" class="btn btn-primary btn-lg"><i class="fas fa-envelope me-2"></i>Contact College Office</a>
+  </div>
+</section>
+{% endblock %}

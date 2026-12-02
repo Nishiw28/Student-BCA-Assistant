@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Our Faculty – NCSC Bharuch{% endblock %}
+
+{% block extra_css %}
+<style>
+  .faculty-card-img-wrap {
+    height: 280px;
+    overflow: hidden;
+    background: var(--light);
+    position: relative;
+  }
+  .faculty-card-img-wrap img {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+  .faculty-card:hover .faculty-card-img-wrap img {
+    transform: scale(1.04);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Faculty</li>
+      </ol>
+    </nav>
+    <h1>BCA & Computer Science Faculty</h1>
+    <p class="lead mb-0 opacity-75">Dedicated faculty members and mentors in the Department of Computer Science & BCA at NCSC.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Department Faculty Members</h2>
+      <p class="section-subtitle mx-auto" style="max-width:700px;">
+        Meet the dedicated faculty members of the Department of Computer Science & BCA at NCSC, guiding students through programming, database management, and emerging software technologies.
+      </p>
+      <div class="alert alert-info d-inline-block mt-3 mb-0 text-start small border-0 shadow-sm" style="background:rgba(26,35,126,0.06);color:var(--primary);border-radius:12px;">
+        <i class="fas fa-info-circle me-2 text-accent"></i>
+        <strong>Note:</strong> Narmada College of Science & Commerce has a large faculty body across multiple departments (Science, Commerce, Management, and Computer Science). The profiles below highlight our <strong>Department of Computer Science & BCA</strong> faculty. For other departments, please visit the college office or official portal.
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {% set faculty_list = [
+        {
+          'name': 'Ms. Shreya Jain',
+          'designation': 'Assistant Professor (Contractual)',
+          'qualifications': 'B.E. (CSE), M.E. (CTA), PhD (Pursuing), SET',
+          'bio': 'Focused on computer science engineering, software fundamentals, and guiding undergraduate students in programming and project development.',
+          'img': '/static/images/shreya_mam.jpg',
+          'pos': 'center top'
+        },
+        {
+          'name': 'Mr. Swapnil N. Roy',
+          'designation': 'Teaching Assistant',
+          'qualifications': 'BCA, M.Sc. IT, Ph.D. (Pursuing)',
+          'bio': 'Dedicated to practical lab instruction, foundational IT concepts, and mentoring BCA students in application development.',
+          'img': '/static/images/swapnil_sir.jpg',
+          'pos': 'center top'
+        },
+        {
+          'name': 'Ms. Isha A. Shah',
+          'designation': 'Assistant Professor',
+          'qualifications': 'M.C.A., SET, PhD (Pursuing)',
+          'bio': 'Specializes in computer applications, database concepts, and academic mentoring for undergraduate and postgraduate learners.',
+          'img': '/static/images/isha_mam.jpg',
+          'pos': 'center top'
+        },
+        {
+          'name': 'Mr. Chetan B. Parmar',
+          'designation': 'Assistant Professor',
+          'qualifications': 'M.C.A., UGC NET, SET, PhD (Pursuing)',
+          'bio': 'UGC NET & SET qualified educator committed to strong algorithmic thinking, core computing concepts, and student career readiness.',
+          'img': '/static/images/chetan_sir.jpg',
+          'pos': 'center top'
+        }
+      ] %}
+
+      {% for f in faculty_list %}
+      <div class="col-lg-6 fade-up">
+        <div class="card faculty-card h-100 overflow-hidden">
+          <div class="row g-0 h-100">
+            <div class="col-md-5 faculty-card-img-wrap">
+              <img src="{{ f.img }}" alt="{{ f.name }}" style="object-position:{{ f.pos }};"
+                   onerror="this.src='https://ui-avatars.com/api/?name={{ f.name|urlencode }}&background=1a237e&color=fff&size=280'">
+            </div>
+            <div class="col-md-7 d-flex flex-column p-4">
+              <span class="badge badge-accent mb-2" style="width:fit-content;">{{ f.designation }}</span>
+              <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">{{ f.name }}</h4>
+              <p class="small fw-semibold mb-3" style="color:var(--secondary);">
+                <i class="fas fa-graduation-cap me-1"></i>{{ f.qualifications }}
+              </p>
+              <p class="small text-muted mb-0 flex-grow-1" style="line-height:1.7;">{{ f.bio }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--light);">
+  <div class="container text-center fade-up">
+    <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Academic Guidance & Support</h3>
+    <p class="text-muted mx-auto mb-4" style="max-width:600px;">Have questions about courses, subjects, or faculty guidance? Ask our AI Assistant or contact the college office.</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{{ url_for('courses.index') }}" class="btn btn-primary">View Courses</a>
+      <a href="{{ url_for('ai.index') }}" class="btn btn-accent"><i class="fas fa-robot me-2"></i>Ask AI Assistant</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

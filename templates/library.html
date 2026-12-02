@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}College Library – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('facilities.index') }}" class="text-white-50 text-decoration-none">Facilities</a></li>
+        <li class="breadcrumb-item active text-white">Library</li>
+      </ol>
+    </nav>
+    <h1>College Library</h1>
+    <p class="lead mb-0 opacity-75">Your hub for textbooks, reference materials, and quiet academic study.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-7 fade-up">
+        <div class="section-divider mb-3"></div>
+        <h2 class="section-title mb-3">Library Overview</h2>
+        <p style="color:var(--text-secondary);line-height:1.85;font-size:1.05rem;">
+          The NCSC College Library supports students and faculty across Science, Commerce, Management, and Computer Applications. It provides access to curriculum textbooks, reference books, and quiet reading space for exam preparation and research.
+        </p>
+        <p style="color:var(--text-secondary);line-height:1.85;">
+          Students are encouraged to make full use of library resources throughout the semester by obtaining and carrying their valid Student Library Card.
+        </p>
+      </div>
+      <div class="col-lg-5 fade-up">
+        <div class="card p-4" style="background:var(--light);border-left:4px solid var(--accent);">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="icon-box icon-box-accent"><i class="fas fa-clock"></i></div>
+            <div>
+              <h5 class="mb-0" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Library Timings</h5>
+              <span class="badge bg-warning text-dark mt-1">Approximate — Please Verify</span>
+            </div>
+          </div>
+          <ul class="list-unstyled mb-0 small">
+            <li class="py-2 border-bottom"><strong>Working Hours:</strong> ~11:00 AM – 5:00 PM (Mon–Sat)</li>
+            <li class="py-2 border-bottom"><strong>Lunch Break:</strong> ~1:00 PM – 1:30 PM</li>
+            <li class="py-2 text-muted">
+              <i class="fas fa-exclamation-triangle text-warning me-1"></i>
+              Timings are approximate and subject to change during exams or holidays. Please verify at the library counter.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="row g-4">
+      <!-- Borrowing Rules -->
+      <div class="col-lg-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box mb-3"><i class="fas fa-book-reader"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Borrowing Rules</h4>
+          <ul class="list-unstyled text-muted small mt-3" style="line-height:1.9;">
+            <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i><strong>Loan Period:</strong> Books are issued for <strong>14 days</strong>.</li>
+            <li class="mb-2"><i class="fas fa-exclamation-circle text-warning me-2"></i><strong>Late Penalty:</strong> Overdue returns incur a late fine per day as per library policy.</li>
+            <li class="mb-2"><i class="fas fa-sync-alt text-primary-custom me-2"></i><strong>Renewals:</strong> Books may be renewed subject to availability and no pending holds.</li>
+            <li><i class="fas fa-shield-alt text-primary-custom me-2"></i><strong>Care:</strong> Borrowers are responsible for keeping books undamaged.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Library Card -->
+      <div class="col-lg-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box icon-box-accent mb-3"><i class="fas fa-id-card"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Student Library Card</h4>
+          <p class="small text-muted mt-3" style="line-height:1.85;">
+            Every enrolled student is eligible for a Student Library Card after admission confirmation. Carry your library card and college ID whenever issuing or returning books.
+          </p>
+          <ul class="list-unstyled text-muted small mb-0">
+            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Mandatory for book borrowing</li>
+            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Non-transferable personal card</li>
+            <li><i class="fas fa-check text-success me-2"></i>Report lost cards to the librarian immediately</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Book Request -->
+      <div class="col-lg-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box mb-3"><i class="fas fa-plus-circle"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Book Request</h4>
+          <p class="small text-muted mt-3" style="line-height:1.85;">
+            Need a specific textbook or reference edition for your semester or project? Students and faculty can submit book recommendations to the librarian or college office.
+          </p>
+          <a href="{{ url_for('main.contact') }}" class="btn btn-primary mt-auto">
+            <i class="fas fa-envelope me-2"></i>Contact College Office
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

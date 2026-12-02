@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Achievements – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Achievements</li>
+      </ol>
+    </nav>
+    <h1>Achievements</h1>
+    <p class="lead mb-0 opacity-75">Celebrating academic, cultural, and sporting milestones at NCSC.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="alert border-0 p-4 mb-5 fade-up" style="background:var(--light);border-left:5px solid var(--accent) !important;border-radius:var(--radius);">
+      <div class="d-flex align-items-start gap-3">
+        <i class="fas fa-info-circle fs-4 text-primary-custom mt-1"></i>
+        <div>
+          <h5 class="mb-1" style="color:var(--primary);font-weight:700;">Verified Achievements Directory</h5>
+          <p class="mb-0 text-muted">
+            Specific, verified student and institutional achievements, university rank holders, and competition awards will be listed here as official records are updated.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Areas of Excellence</h2>
+      <p class="section-subtitle">Key domains where NCSC students participate and excel</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4 fade-up">
+        <div class="card h-100 p-4 text-center">
+          <div class="icon-box mx-auto mb-3"><i class="fas fa-award"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Academic Excellence</h4>
+          <p class="small text-muted mb-0" style="line-height:1.8;">
+            Strong performance in VNSGU semester examinations, project exhibitions, and technical presentations across BCA, B.Sc. CS, Commerce, and Management.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4 fade-up">
+        <div class="card h-100 p-4 text-center">
+          <div class="icon-box icon-box-accent mx-auto mb-3"><i class="fas fa-medal"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Sports & Athletics</h4>
+          <p class="small text-muted mb-0" style="line-height:1.8;">
+            Active student participation in inter-college tournaments, campus sports events, and team athletics fostering discipline and sportsmanship.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4 fade-up">
+        <div class="card h-100 p-4 text-center">
+          <div class="icon-box mx-auto mb-3"><i class="fas fa-theater-masks"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Cultural & NSS</h4>
+          <p class="small text-muted mb-0" style="line-height:1.8;">
+            Recognition in youth festivals, debate, music, dance, stand-up comedy, and dedicated community service through NSS activities.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--light);">
+  <div class="container text-center fade-up">
+    <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Have an Achievement to Share or Verify?</h3>
+    <p class="text-muted mx-auto mb-4" style="max-width:550px;">Reach out to the college office for official records, certificates, or student achievement submissions.</p>
+    <a href="{{ url_for('main.contact') }}" class="btn btn-primary btn-lg"><i class="fas fa-envelope me-2"></i>Contact College Office</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}About College – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">About College</li>
+      </ol>
+    </nav>
+    <h1>About Narmada College of Science & Commerce</h1>
+    <p class="lead mb-0 opacity-75">Empowering students through science, commerce, and technology education in Bharuch, Gujarat.</p>
+  </div>
+</section>
+
+<!-- College Overview -->
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7 fade-up">
+        <div class="section-divider mb-3"></div>
+        <h2 class="section-title mb-4">College Overview</h2>
+        <p style="color:var(--text-secondary);line-height:1.85;font-size:1.05rem;">
+          Narmada College of Science & Commerce (NCSC), located on Zadeshwar Road in Bharuch, Gujarat, is a distinguished institution of higher education offering undergraduate and postgraduate programs in science, commerce, computer applications, and management.
+        </p>
+        <p style="color:var(--text-secondary);line-height:1.85;">
+          Guided by its inspiring motto, <strong>"विज्ञानं यज्ञं तनुते"</strong> (Science Expands the Yajna of Knowledge), NCSC is committed to nurturing intellectual curiosity, ethical values, and practical competence among students from Bharuch and surrounding regions.
+        </p>
+        <p style="color:var(--text-secondary);line-height:1.85;">
+          With experienced faculty, modern computer laboratories, a well-stocked library, and a vibrant campus culture, the college provides a supportive environment for both academic achievement and holistic personal growth.
+        </p>
+        <div class="mt-4 overflow-hidden shadow-sm" style="border-radius:var(--radius-lg);border:1px solid var(--border);">
+          <img src="/static/images/group_photo.webp" alt="NCSC Campus & BCA Team Photo" class="img-fluid w-100" style="max-height:320px;object-fit:cover;">
+        </div>
+      </div>
+      <div class="col-lg-5 fade-up">
+        <div class="card p-4" style="background:var(--light);border-radius:var(--radius-lg);">
+          <div class="text-center mb-4">
+            <img src="/static/images/ncsc_logo.png" alt="NCSC Logo" style="height:90px;border-radius:50%;border:3px solid var(--primary);" onerror="this.style.display='none'">
+            <h5 class="mt-3 mb-1" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Key Facts</h5>
+            <small class="text-muted">NCSC at a Glance</small>
+          </div>
+          <ul class="list-unstyled mb-0">
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted"><i class="fas fa-university me-2 text-primary-custom"></i>Affiliation</span>
+              <strong>VNSGU, Surat</strong>
+            </li>
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted"><i class="fas fa-map-marker-alt me-2 text-primary-custom"></i>Location</span>
+              <strong>Zadeshwar Road, Bharuch</strong>
+            </li>
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted"><i class="fas fa-user-tie me-2 text-primary-custom"></i>Principal</span>
+              <strong>Dr. Kaushal Patel</strong>
+            </li>
+            <li class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted"><i class="fas fa-graduation-cap me-2 text-primary-custom"></i>Programs</span>
+              <strong>UG & PG Courses</strong>
+            </li>
+            <li class="d-flex justify-content-between py-2">
+              <span class="text-muted"><i class="fas fa-globe me-2 text-primary-custom"></i>Official Site</span>
+              <a href="https://new.narmadacollege.ac.in/" target="_blank" class="fw-semibold text-decoration-none">narmadacollege.ac.in</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- History, Management & Affiliation -->
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box mb-3"><i class="fas fa-landmark"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Growth & Heritage</h4>
+          <p style="color:var(--text-secondary);line-height:1.8;">
+            Established to serve the educational aspirations of Bharuch and South Gujarat, NCSC has steadily grown its academic offerings across science, commerce, management, and computer applications—adapting to industry needs while preserving strong academic foundations.
+          </p>
+        </div>
+      </div>
+      <div class="col-lg-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box icon-box-accent mb-3"><i class="fas fa-hands-helping"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Management</h4>
+          <p style="color:var(--text-secondary);line-height:1.8;">
+            The college is managed by the <strong>Narmada Education & Scientific Research Society (NESRS)</strong>, a dedicated trust committed to advancing quality higher education, scientific inquiry, and community upliftment in the Bharuch region.
+          </p>
+        </div>
+      </div>
+      <div class="col-lg-4 fade-up">
+        <div class="card h-100 p-4">
+          <div class="icon-box mb-3"><i class="fas fa-certificate"></i></div>
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">University Affiliation</h4>
+          <p style="color:var(--text-secondary);line-height:1.8;">
+            NCSC is affiliated to <strong>Veer Narmad South Gujarat University (VNSGU)</strong>, Surat. All undergraduate and postgraduate degree programs follow the academic standards, syllabi, and examination frameworks prescribed by VNSGU.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Courses & Academic Programs at NCSC -->
+<section style="background:#fff;" id="ncsc-courses">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Courses &amp; Programs Offered</h2>
+      <p class="section-subtitle">Undergraduate &amp; Postgraduate degree programs affiliated to VNSGU</p>
+    </div>
+    <div class="row g-4">
+      {% set ncsc_courses = [
+        {'slug':'bca','code':'BCA','name':'Bachelor of Computer Applications','level':'Undergraduate','duration':'3 Years (6 Semesters)','elig':'12th Pass (Science / Commerce with English)','icon':'fa-laptop-code','desc':'Application-focused computing degree covering C, C++, Java, Python, AI/ML, DBMS, Web Development & Software Engineering.'},
+        {'slug':'bsc-cs','code':'B.Sc. CS','name':'B.Sc. Computer Science','level':'Undergraduate','duration':'3 Years (6 Semesters)','elig':'12th Pass (Science stream)','icon':'fa-microchip','desc':'Science-oriented computing degree focusing on algorithms, core systems, mathematics & software engineering.'},
+        {'slug':'bcom','code':'B.Com','name':'Bachelor of Commerce','level':'Undergraduate','duration':'3 Years (6 Semesters)','elig':'12th Pass (Commerce / Equivalent)','icon':'fa-chart-line','desc':'Comprehensive commerce program covering accounting, corporate law, taxation, economics & auditing.'},
+        {'slug':'bba','code':'BBA','name':'Bachelor of Business Administration','level':'Undergraduate','duration':'3 Years (6 Semesters)','elig':'12th Pass (Any stream)','icon':'fa-briefcase','desc':'Management program building skills in leadership, marketing, HR, finance & business strategy.'},
+        {'slug':'mba','code':'MBA','name':'Master of Business Administration','level':'Postgraduate','duration':'2 Years (4 Semesters)','elig':'Graduation (as per VNSGU / GCAS norms)','icon':'fa-building','desc':'Postgraduate management degree focused on strategic operations, finance, marketing & organizational leadership.'},
+        {'slug':'msc','code':'M.Sc.','name':'Master of Science','level':'Postgraduate','duration':'2 Years (4 Semesters)','elig':'B.Sc. in relevant discipline','icon':'fa-flask','desc':'Advanced postgraduate science program emphasizing laboratory research, analysis & subject specialization.'}
+      ] %}
+      {% for c in ncsc_courses %}
+      <div class="col-lg-4 col-md-6 fade-up">
+        <div class="card h-100 p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="icon-box"><i class="fas {{ c.icon }}"></i></div>
+            <span class="badge bg-light text-primary border">{{ c.level }}</span>
+          </div>
+          <h5 class="fw-bold mb-1" style="color:var(--primary);">{{ c.code }} &ndash; {{ c.name }}</h5>
+          <p class="small text-muted mb-3 flex-grow-1" style="line-height:1.65;">{{ c.desc }}</p>
+          <ul class="list-unstyled small text-secondary mb-3">
+            <li class="mb-1"><i class="fas fa-clock text-accent me-2"></i><strong>Duration:</strong> {{ c.duration }}</li>
+            <li><i class="fas fa-user-check text-success me-2"></i><strong>Eligibility:</strong> {{ c.elig }}</li>
+          </ul>
+          <a href="{{ url_for('courses.detail', course_name=c.slug) }}" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold">
+            View Full Details <i class="fas fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-4 fade-up">
+      <a href="{{ url_for('courses.index') }}" class="btn btn-primary">View All Courses Overview</a>
+    </div>
+  </div>
+</section>
+
+<!-- Vision & Mission -->
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Vision & Mission</h2>
+      <p class="section-subtitle">Our guiding principles for academic excellence</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 fade-up">
+        <div class="card h-100 p-4 p-lg-5" style="border-top:4px solid var(--primary);">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="icon-box"><i class="fas fa-eye"></i></div>
+            <h3 class="mb-0" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Our Vision</h3>
+          </div>
+          <p style="color:var(--text-secondary);line-height:1.85;">
+            To be a center of academic excellence in science, commerce, and technology that empowers students with knowledge, critical thinking, and ethical values—contributing meaningfully to society and the modern workforce.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-6 fade-up">
+        <div class="card h-100 p-4 p-lg-5" style="border-top:4px solid var(--accent);">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="icon-box icon-box-accent"><i class="fas fa-bullseye"></i></div>
+            <h3 class="mb-0" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Our Mission</h3>
+          </div>
+          <ul class="list-unstyled mb-0" style="color:var(--text-secondary);line-height:1.9;">
+            <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Deliver quality, accessible education under VNSGU guidelines.</li>
+            <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Foster practical skills through modern labs, projects, and seminars.</li>
+            <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Encourage cultural, sports, and community engagement via NSS and campus events.</li>
+            <li><i class="fas fa-check-circle text-success me-2"></i>Prepare students for higher studies, careers, and responsible citizenship.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section style="background:linear-gradient(135deg,var(--primary),var(--secondary));" class="py-5">
+  <div class="container text-center text-white">
+    <h3 style="font-family:'Playfair Display',serif;font-weight:700;">Want to Know More?</h3>
+    <p class="opacity-75 mb-4">Explore our courses or reach out to our college office.</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{{ url_for('courses.index') }}" class="btn btn-accent">Explore Courses</a>
+      <a href="{{ url_for('main.principal') }}" class="btn btn-outline-light">Principal's Desk</a>
+      <a href="{{ url_for('main.contact') }}" class="btn btn-outline-light">Contact Us</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

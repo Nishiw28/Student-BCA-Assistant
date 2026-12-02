@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Campus Life & Events – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Events</li>
+      </ol>
+    </nav>
+    <h1>Campus Life & Events</h1>
+    <p class="lead mb-0 opacity-75">Celebrations, cultural programs, talent showcases, and community service at NCSC.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Annual Celebrations & Activities</h2>
+      <p class="section-subtitle">Beyond academics, NCSC fosters creativity, culture, and teamwork</p>
+    </div>
+
+    <div class="row g-4">
+      {% set events = [
+        {'title':'Annual Function','icon':'fa-star','color':'#1a237e','desc':'Our flagship yearly celebration featuring cultural dances, skits, prize distributions, and recognition of student excellence.'},
+        {'title':'Navratri Celebration','icon':'fa-music','color':'#ff6f00','desc':'Vibrant traditional Garba and Dandiya nights celebrating Gujarat’s rich cultural heritage with students and faculty.'},
+        {'title':'Ganpati Celebration','icon':'fa-dharmachakra','color':'#283593','desc':'Campus-wide Ganeshotsav marked by devotion, creative decorations, aarti, and collective student participation.'},
+        {'title':'Janmashtami','icon':'fa-sun','color':'#1565c0','desc':'Festive celebrations honoring Lord Krishna with traditional music, cultural activities, and campus spirit.'},
+        {'title':'Teachers Day','icon':'fa-chalkboard-teacher','color':'#0277bd','desc':'Heartfelt tribute organized by students to honor mentors and faculty through performances and gratitude events.'},
+        {'title':'Student Performances','icon':'fa-guitar','color':'#00695c','desc':'Platforms for singing, dancing, drama, and artistic expression throughout the academic year.'},
+        {'title':'Stand-up Comedy & Mimicry','icon':'fa-microphone','color':'#e65100','desc':'Lively talent shows where students showcase humor, mimicry, and stage presence in front of peers.'},
+        {'title':'NSS Activities','icon':'fa-hands-helping','color':'#2e7d32','desc':'National Service Scheme initiatives promoting social awareness, cleanliness drives, blood donation, and community outreach.'}
+      ] %}
+
+      {% for e in events %}
+      <div class="col-lg-3 col-md-6 fade-up">
+        <div class="card h-100 overflow-hidden">
+          <div style="height:130px;background:linear-gradient(135deg,{{ e.color }},{{ e.color }}cc);display:flex;align-items:center;justify-content:center;">
+            <i class="fas {{ e.icon }}" style="font-size:3rem;color:rgba(255,255,255,0.92);"></i>
+          </div>
+          <div class="card-body p-4">
+            <h5 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">{{ e.title }}</h5>
+            <p class="small text-muted mb-0" style="line-height:1.7;">{{ e.desc }}</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Photo Gallery Placeholder -->
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="text-center mb-4 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Photo Gallery</h2>
+      <p class="section-subtitle">Moments from campus life and celebrations</p>
+    </div>
+    <div class="card p-5 text-center fade-up">
+      <div class="icon-box mx-auto mb-3 icon-box-accent" style="width:80px;height:80px;font-size:2rem;">
+        <i class="fas fa-images"></i>
+      </div>
+      <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Photos Coming Soon</h4>
+      <p class="text-muted mx-auto mb-4" style="max-width:520px;">
+        Event photography from Annual Function, Navratri, Teachers Day, and NSS camps will be published here soon.
+      </p>
+      <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <a href="{{ url_for('events.achievements') }}" class="btn btn-primary"><i class="fas fa-trophy me-2"></i>View Achievements</a>
+        <a href="{{ url_for('main.contact') }}" class="btn btn-outline-secondary">Contact College</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

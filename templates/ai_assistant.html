@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student BCA Desk – RAG Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --primary: #1a237e;
+      --secondary: #283593;
+      --accent: #ff6f00;
+      --sidebar-bg: #0f153a;
+      --sidebar-hover: rgba(255, 255, 255, 0.09);
+      --canvas-bg: #f8f9fc;
+      --white: #ffffff;
+      --text: #1f2937;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --transition: all 0.2s ease;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--canvas-bg); color: var(--text); overflow: hidden; }
+
+    /* App Desk Shell */
+    .desk-shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+
+    /* Left Sidebar (ChatGPT / Gemini style) */
+    .desk-sidebar {
+      width: 272px;
+      background: var(--sidebar-bg);
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: transform 0.25s ease, width 0.25s ease;
+      z-index: 1040;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    .desk-sidebar.collapsed { width: 0; overflow: hidden; border-right: none; }
+
+    .sidebar-top {
+      padding: 16px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand-pill { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+    .brand-pill img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255,255,255,0.35); background: #fff; }
+    .brand-title { font-weight: 700; font-size: 0.96rem; letter-spacing: -0.2px; line-height: 1.15; }
+    .brand-sub { font-size: 0.7rem; color: rgba(255,255,255,0.6); display: block; }
+
+    .new-chat-btn {
+      margin: 14px 14px 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .new-chat-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    .sidebar-scroll { flex: 1; overflow-y: auto; padding: 6px 12px; }
+    .sidebar-scroll::-webkit-scrollbar { width: 5px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
+
+    .sidebar-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: rgba(255,255,255,0.48);
+      font-weight: 600;
+      padding: 10px 6px 6px;
+    }
+
+    .side-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: rgba(255,255,255,0.82);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+    }
+    .side-link:hover { background: var(--sidebar-hover); color: #fff; }
+    .side-link i { width: 16px; text-align: center; opacity: 0.85; }
+
+    .chat-history-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 7px 10px; border-radius: 8px; color: rgba(255,255,255,0.82);
+      text-decoration: none; font-size: 0.82rem; transition: var(--transition); margin-bottom: 2px;
+    }
+    .chat-history-item:hover, .chat-history-item.active { background: rgba(255,255,255,0.14); color: #fff; }
+    .chat-history-item.active { border-left: 3px solid var(--accent); font-weight: 600; }
+    .chat-del-btn {
+      background: transparent; border: none; color: rgba(255,255,255,0.45);
+      padding: 2px 5px; border-radius: 4px; cursor: pointer; font-size: 0.72rem; flex-shrink: 0;
+    }
+    .chat-del-btn:hover { color: #fca5a5; background: rgba(239, 68, 68, 0.2); }
+    .guest-auth-box {
+      background: rgba(255,255,255,0.06); border: 1px dashed rgba(255,255,255,0.22);
+      border-radius: 10px; padding: 10px 11px; margin: 4px 2px 8px; font-size: 0.78rem; color: rgba(255,255,255,0.78);
+    }
+    .user-profile-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.08); margin-bottom: 8px;
+    }
+    .user-avatar-circle {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.78rem; flex-shrink: 0;
+    }
+
+    .sidebar-bottom {
+      padding: 10px 12px 14px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .admin-side-link {
+      color: #fcd34d;
+      font-weight: 600;
+    }
+    .admin-side-link:hover { background: rgba(252, 211, 77, 0.14); color: #fde68a; }
+
+    /* Main Workspace */
+    .desk-main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; background: #ffffff; position: relative; }
+    .desk-watermark {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(380px, 60vw);
+      height: auto;
+      opacity: 0.045;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    /* ChatGPT / Claude-style Sign-In Gate with NCSC Logo Background */
+    .auth-gate-shell {
+      position: relative;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 48%, #fff7ed 100%);
+      overflow-y: auto;
+    }
+    .auth-gate-bg-logo {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(460px, 78vw);
+      height: auto;
+      opacity: 0.09;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+    .auth-gate-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(26, 35, 126, 0.12);
+      border-radius: 22px;
+      padding: 30px 28px 24px;
+      box-shadow: 0 20px 55px rgba(15, 23, 42, 0.1);
+    }
+    .auth-crest {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #c7d2fe;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(26, 35, 126, 0.12);
+    }
+    .auth-tabs-pill {
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .auth-tabs-pill .nav-link {
+      border-radius: 9px;
+      color: #475569;
+      font-size: 0.88rem;
+      padding: 8px 12px;
+    }
+    .auth-tabs-pill .nav-link.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .auth-input {
+      border-radius: 11px;
+      padding: 10px 13px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 0.92rem;
+    }
+    .auth-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.12);
+    }
+
+    .desk-topbar {
+      height: 56px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.92);
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--primary); }
+
+    .model-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--primary);
+    }
+    .rag-pill {
+      font-size: 0.72rem;
+      background: #eef2ff;
+      color: var(--primary);
+      padding: 3px 9px;
+      border-radius: 50px;
+      font-weight: 600;
+    }
+
+    /* Scrollable Chat Feed */
+    .desk-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 18px;
+      background: transparent;
+      position: relative;
+      z-index: 1;
+    }
+    .desk-messages::-webkit-scrollbar { width: 7px; }
+    .desk-messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+
+    .stream-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Empty Welcome State (ChatGPT / Gemini Style) */
+    .welcome-desk {
+      max-width: 720px;
+      margin: 4vh auto 0;
+      text-align: center;
+      padding: 16px;
+    }
+    .welcome-emblem {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      background: #eef2ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #c7d2fe;
+      overflow: hidden;
+    }
+    .welcome-emblem img { width: 100%; height: 100%; object-fit: cover; }
+    .welcome-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+    .welcome-sub {
+      font-size: 0.94rem;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+    .starter-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .starter-card:hover {
+      background: #eef2ff;
+      border-color: #a5b4fc;
+      transform: translateY(-2px);
+    }
+    .starter-card .sc-title { font-weight: 600; font-size: 0.88rem; color: var(--primary); margin-bottom: 3px; }
+    .starter-card .sc-desc { font-size: 0.79rem; color: var(--muted); margin: 0; }
+
+    /* Message Bubbles (ChatGPT / Gemini Feel) */
+    .msg-row { display: flex; gap: 12px; width: 100%; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.assistant { justify-content: flex-start; align-items: flex-start; }
+
+    .assistant-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .msg-content-wrap { max-width: 90%; min-width: 0; }
+    .msg-row.user .msg-content-wrap { max-width: 76%; }
+
+    .msg-bubble { font-size: 0.94rem; line-height: 1.7; word-wrap: break-word; }
+    .msg-row.user .msg-bubble {
+      background: #eef2ff;
+      color: #1e293b;
+      padding: 11px 18px;
+      border-radius: 20px 20px 4px 20px;
+      font-weight: 500;
+      white-space: pre-wrap;
+      border: 1px solid #dbeafe;
+    }
+    .msg-row.assistant .msg-bubble {
+      background: transparent;
+      color: #1e293b;
+      padding: 2px 4px;
+    }
+
+    /* Rich Academic Markdown Typography */
+    .msg-row.assistant .msg-bubble > :first-child { margin-top: 0 !important; }
+    .msg-row.assistant .msg-bubble > :last-child { margin-bottom: 0 !important; }
+    .msg-row.assistant .msg-bubble p { margin-bottom: 0.75rem; }
+    .msg-row.assistant .msg-bubble ul, .msg-row.assistant .msg-bubble ol { margin: 0.45rem 0 0.85rem; padding-left: 1.45rem; }
+    .msg-row.assistant .msg-bubble li { margin-bottom: 0.4rem; line-height: 1.65; }
+    .msg-row.assistant .msg-bubble li strong { color: var(--primary); }
+    .msg-row.assistant .msg-bubble h1, .msg-row.assistant .msg-bubble h2 {
+      color: var(--primary); font-weight: 700; margin-top: 1rem; margin-bottom: 0.65rem; font-size: 1.15rem; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 5px;
+    }
+    .msg-row.assistant .msg-bubble h3 {
+      color: var(--secondary); font-weight: 700; margin-top: 0.85rem; margin-bottom: 0.45rem; font-size: 1.03rem;
+    }
+    .msg-row.assistant .msg-bubble h4, .msg-row.assistant .msg-bubble h5, .msg-row.assistant .msg-bubble h6 {
+      color: #3949ab; font-weight: 700; margin-top: 0.7rem; margin-bottom: 0.35rem; font-size: 0.95rem;
+    }
+    .msg-row.assistant .msg-bubble blockquote {
+      background: #f8fafc; border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 0.65rem 0 0.85rem; color: #1e3a8a;
+    }
+    .msg-row.assistant .msg-bubble blockquote p:last-child { margin-bottom: 0; }
+    .msg-row.assistant .msg-bubble .chat-table-wrap {
+      width: 100%; overflow-x: auto; margin: 0.85rem 0; border-radius: 10px; border: 1px solid #cbd5e1;
+    }
+    .msg-row.assistant .msg-bubble table { width: 100%; margin: 0; border-collapse: collapse; font-size: 0.88rem; background: #fff; }
+    .msg-row.assistant .msg-bubble th { background: var(--primary); color: #fff; font-weight: 600; padding: 9px 12px; text-align: left; }
+    .msg-row.assistant .msg-bubble td { padding: 8px 12px; border-top: 1px solid #e2e8f0; vertical-align: top; }
+    .msg-row.assistant .msg-bubble tr:nth-child(even) td { background: #f8fafc; }
+    .msg-row.assistant .msg-bubble hr { margin: 0.85rem 0; border-color: #e2e8f0; }
+    .msg-row.assistant .msg-bubble pre {
+      background: #0f172a; color: #f8fafc; padding: 12px 16px; border-radius: 10px; overflow-x: auto; margin: 0.75rem 0; font-size: 0.85rem; line-height: 1.55;
+    }
+    .msg-row.assistant .msg-bubble pre code { background: transparent !important; color: inherit !important; padding: 0 !important; font-weight: 400; }
+    .msg-row.assistant .msg-bubble :not(pre) > code { background: #eef2ff; padding: 2px 6px; border-radius: 5px; font-size: 0.86rem; color: var(--primary); font-weight: 500; }
+    .mermaid-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 12px;
+      margin: 0.8rem 0;
+      overflow-x: auto;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .mermaid-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+    .attached-docs-bar {
+      max-width: 820px;
+      margin: 0 auto 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .attach-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: var(--primary);
+      border-radius: 50px;
+      padding: 4px 11px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .attach-chip button {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      padding: 0 2px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      line-height: 1;
+    }
+    .attach-chip button:hover { color: #dc2626; }
+    .attach-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .attach-icon-btn:hover { background: #eef2ff; color: var(--primary); border-color: var(--primary); }
+
+    /* Citations & Feedback */
+    .source-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .source-chip {
+      font-size: 0.75rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--primary);
+      padding: 4px 11px; border-radius: 50px; display: inline-flex; align-items: center; text-decoration: none; transition: var(--transition);
+    }
+    .source-chip:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .source-chip.web-citation { border-color: #bae6fd; background: #f0f9ff; color: #0369a1; }
+    .source-chip.web-citation:hover { background: #0284c7; color: #fff; border-color: #0284c7; }
+
+    .feedback-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .feedback-btn {
+      background: transparent; border: 1px solid #e2e8f0; color: #64748b; border-radius: 50px;
+      padding: 2px 10px; font-size: 0.74rem; cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; gap: 4px;
+    }
+    .feedback-btn:hover { border-color: var(--primary); color: var(--primary); background: #eef2ff; }
+    .feedback-btn.active-up { background: #dcfce7; border-color: #16a34a; color: #15803d; font-weight: 600; }
+    .feedback-btn.active-down { background: #fee2e2; border-color: #dc2626; color: #b91c1c; font-weight: 600; }
+
+    .typing-row { display: none; align-items: center; gap: 12px; }
+    .typing-dots { background: #f1f5f9; padding: 10px 16px; border-radius: 16px; display: inline-flex; gap: 4px; }
+    .typing-dot { width: 7px; height: 7px; background: var(--primary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,80%,100%{transform:scale(0.3);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+
+    /* Bottom Sticky Gemini/ChatGPT Prompt Bar */
+    .desk-input-dock {
+      padding: 10px 18px 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,0) 0%, #ffffff 25%);
+      flex-shrink: 0;
+    }
+    .prompt-box {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 24px;
+      padding: 8px 10px 8px 18px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .prompt-box:focus-within {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 6px 24px rgba(26, 35, 126, 0.12);
+    }
+    .prompt-textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      resize: none;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      max-height: 140px;
+      padding: 6px 0;
+      color: var(--text);
+    }
+    .send-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .send-circle-btn:hover:not(:disabled) { background: var(--accent); transform: scale(1.04); }
+    .send-circle-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .dock-hint { text-align: center; font-size: 0.72rem; color: #94a3b8; margin-top: 6px; }
+
+    /* Mobile Drawer Overlay */
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 1035; }
+    @media (max-width: 860px) {
+      .desk-sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); width: 272px !important; }
+      .desk-sidebar.mobile-open { transform: translateX(0); }
+      .sidebar-backdrop.show { display: block; }
+      .starter-grid { grid-template-columns: 1fr; }
+      .welcome-desk { margin-top: 2vh; }
+      .msg-content-wrap { max-width: 88%; }
+      .msg-row.user .msg-content-wrap { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+
+{% if not student_user %}
+<!-- Clean ChatGPT / Claude-Style Sign-In Gate with NCSC Logo Background -->
+<main class="auth-gate-shell">
+  <img src="/static/images/ncsc_logo.png" alt="NCSC Background Logo" class="auth-gate-bg-logo" onerror="this.style.display='none'">
+
+  <div class="auth-gate-card">
+    <div class="text-center mb-4">
+      <img src="/static/images/ncsc_logo.png" alt="NCSC Logo" class="auth-crest mb-2" onerror="this.style.display='none'">
+      <h1 class="h5 fw-bold mb-1" style="color:var(--primary);letter-spacing:-0.3px;">Student BCA Assistant</h1>
+      <p class="text-muted small mb-0">Sign in with your email to chat &amp; access your saved conversations</p>
+    </div>
+
+    <ul class="nav nav-pills nav-fill auth-tabs-pill mb-3" role="tablist">
+      <li class="nav-item"><button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tabLogin" type="button">Sign In</button></li>
+      <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tabRegister" type="button">Create Account</button></li>
+    </ul>
+
+    <div id="studentAuthAlert" class="alert d-none small py-2 mb-3"></div>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="tabLogin">
+        <form autocomplete="off" onsubmit="submitStudentAuth(event, '/ai/auth/login')">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Student Email</label>
+            <input type="email" id="studentLoginEmail" name="student_email" class="form-control auth-input" placeholder="you@example.com" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Password</label>
+            <input type="password" id="studentLoginPass" name="student_password" class="form-control auth-input" placeholder="Enter your password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" style="border-radius:11px;">Continue to Chat</button>
+        </form>
+      </div>
+
+      <div class="tab-pane fade" id="tabRegister">
+        <form autocomplete="off" onsubmit="submitStudentAuth(event, '/ai/auth/register')">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Full Name</label>
+            <input type="text" id="studentRegName" name="name" class="form-control auth-input" placeholder="e.g., Nishi Waghwani" autocomplete="off" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Email Address</label>
+            <input type="email" id="studentRegEmail" name="student_email" class="form-control auth-input" placeholder="you@example.com" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary">Create Password (min 4 characters)</label>
+            <input type="password" id="studentRegPass" name="student_password" class="form-control auth-input" placeholder="Create password" minlength="4" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
+          </div>
+          <button type="submit" class="btn btn-warning text-dark w-100 fw-bold py-2" style="border-radius:11px;">Create Free Account</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="text-center mt-3 pt-2 border-top" style="font-size:0.74rem;color:#64748b;">
+      <span>Your chats remain private to your email account.</span>
+    </div>
+  </div>
+
+  <div class="position-relative mt-3 d-flex align-items-center gap-3" style="z-index:2;font-size:0.76rem;color:#64748b;">
+    <a href="{{ url_for('courses.index') }}" class="text-decoration-none text-secondary">Courses</a>
+    <span>&bull;</span>
+    <a href="{{ url_for('bca.index') }}" class="text-decoration-none text-secondary">Explore BCA</a>
+    <span>&bull;</span>
+    <a href="{{ url_for('main.about') }}" class="text-decoration-none text-secondary">About NCSC</a>
+    <span>&bull;</span>
+    <a href="{{ url_for('admin.login') }}" class="text-decoration-none text-secondary"><i class="fas fa-lock me-1"></i>Admin Portal</a>
+  </div>
+</main>
+{% else %}
+<div class="desk-shell">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- Left Navigation Sidebar (ChatGPT / Claude / Gemini Desk) -->
+  <aside class="desk-sidebar" id="deskSidebar">
+    <div class="sidebar-top">
+      <a href="{{ url_for('main.home') }}" class="brand-pill">
+        <img src="/static/images/ncsc_logo.png" alt="NCSC" onerror="this.style.display='none'">
+        <div>
+          <span class="brand-title">Student BCA Desk</span>
+          <span class="brand-sub">RAG &bull; VNSGU Assistant</span>
+        </div>
+      </a>
+      <button type="button" class="icon-btn d-none d-md-inline-flex" style="background:rgba(255,255,255,0.1);border:none;color:#fff;width:30px;height:30px;" onclick="toggleDesktopSidebar()" title="Collapse sidebar">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+
+    <button type="button" class="new-chat-btn" id="newChatBtn">
+      <i class="fas fa-plus"></i>
+      <span>New Chat</span>
+    </button>
+
+    <div class="sidebar-scroll">
+      <div class="sidebar-label">Your Chats</div>
+      <div id="savedChatsContainer">
+        {% if conversations %}
+          {% for conv in conversations %}
+          <div class="chat-history-item {% if active_conv_id == conv.id %}active{% endif %}" id="convItem{{ conv.id }}">
+            <a href="{{ url_for('main.home', chat=conv.id) }}" class="text-truncate text-decoration-none text-reset flex-grow-1" title="{{ conv.title }}">
+              <i class="far fa-comment-alt me-2 opacity-75"></i>{{ conv.title }}
+            </a>
+            <button type="button" class="chat-del-btn" onclick="deleteConversation(event, {{ conv.id }})" title="Delete chat"><i class="fas fa-times"></i></button>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="px-2 py-1 small" style="color:rgba(255,255,255,0.5);font-size:0.78rem;" id="noChatsHint">No saved chats yet. Start asking below!</div>
+        {% endif %}
+      </div>
+
+      <div class="sidebar-label">Knowledge Base</div>
+      <button type="button" class="side-link" data-bs-toggle="modal" data-bs-target="#kbModal">
+        <i class="fas fa-database text-warning"></i>
+        <span>Verified Sources ({{ indexed_docs|length }})</span>
+      </button>
+
+      <div class="sidebar-label">College Info &amp; Guide</div>
+      <a href="{{ url_for('courses.index') }}" class="side-link"><i class="fas fa-graduation-cap"></i>All Courses (UG &amp; PG)</a>
+      <a href="{{ url_for('bca.index') }}" class="side-link"><i class="fas fa-laptop-code"></i>BCA Curriculum Guide</a>
+      <a href="{{ url_for('faculty.index') }}" class="side-link"><i class="fas fa-chalkboard-teacher"></i>BCA Faculty</a>
+      <a href="{{ url_for('facilities.index') }}" class="side-link"><i class="fas fa-desktop"></i>Labs &amp; Library</a>
+      <a href="{{ url_for('admissions.index') }}" class="side-link"><i class="fas fa-info-circle"></i>Admission Guide</a>
+      <a href="{{ url_for('main.about') }}" class="side-link"><i class="fas fa-university"></i>About NCSC</a>
+    </div>
+
+    <div class="sidebar-bottom">
+      <a href="{{ url_for('admin.login') }}" class="side-link admin-side-link mb-2"><i class="fas fa-lock"></i>Admin Portal</a>
+      <div class="user-profile-pill mb-0">
+        <div class="d-flex align-items-center gap-2 text-truncate">
+          <span class="user-avatar-circle">{{ student_user.name[0]|upper }}</span>
+          <div class="text-truncate">
+            <div class="small fw-semibold text-white text-truncate" style="font-size:0.8rem;">{{ student_user.name }}</div>
+            <div class="text-truncate" style="font-size:0.68rem;color:rgba(255,255,255,0.6);">{{ student_user.email }}</div>
+          </div>
+        </div>
+        <button type="button" class="chat-del-btn text-white-50" onclick="studentLogout()" title="Sign Out"><i class="fas fa-sign-out-alt"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="desk-main">
+    <img src="/static/images/ncsc_logo.png" alt="" class="desk-watermark" onerror="this.style.display='none'">
+
+    <header class="desk-topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="icon-btn d-md-none" onclick="toggleMobileSidebar(true)" title="Open menu">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button type="button" class="icon-btn d-none" id="reopenSidebarBtn" onclick="toggleDesktopSidebar()" title="Open sidebar">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="model-badge">
+          <i class="fas fa-robot text-warning"></i>
+          <span>Student BCA Assistant</span>
+          <span class="rag-pill d-none d-sm-inline">RAG + Web Search</span>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-light text-primary border rounded-pill px-3 py-2 d-none d-md-inline-flex align-items-center gap-1" title="Signed in">
+          <i class="fas fa-user-circle"></i> {{ student_user.email }}
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#kbModal">
+          <i class="fas fa-book-open me-1"></i><span class="d-none d-sm-inline">Sources</span> ({{ indexed_docs|length }})
+        </button>
+        <button type="button" id="clearChatBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete current conversation">
+          <i class="fas fa-trash-alt me-1"></i><span class="d-none d-sm-inline">Clear</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Chat Feed -->
+    <section class="desk-messages" id="chatMessages">
+      <div class="stream-inner" id="streamInner">
+        {% if history %}
+          {% for msg in history %}
+            {% if msg.role == 'user' %}
+              <div class="msg-row user">
+                <div class="msg-content-wrap">
+                  <div class="msg-bubble">{{ msg.content }}</div>
+                </div>
+              </div>
+            {% else %}
+              <div class="msg-row assistant">
+                <div class="assistant-avatar"><i class="fas fa-robot"></i></div>
+                <div class="msg-content-wrap">
+                  <div class="msg-bubble">{{ msg.content }}</div>
+                  {% if msg.sources %}
+                  <div class="source-chips">
+                    {% for src in msg.sources %}
+                      {% set is_web = src.url and (src.url.startswith('http://') or src.url.startswith('https://')) %}
+                      <a href="{{ src.url or '#' }}" target="_blank" rel="noopener noreferrer" class="source-chip {{ 'web-citation' if is_web else 'doc-citation' }}">
+                        <i class="fas {{ 'fa-external-link-alt' if is_web else 'fa-file-pdf text-danger' }} me-1"></i>{{ src.name or src.source or 'Source' }}
+                      </a>
+                    {% endfor %}
+                  </div>
+                  {% endif %}
+                  <div class="feedback-bar">
+                    <button type="button" class="feedback-btn" onclick="sendFeedback(this, {{ msg.id }}, 'up')" title="Helpful"><i class="far fa-thumbs-up"></i> Helpful</button>
+                    <button type="button" class="feedback-btn" onclick="sendFeedback(this, {{ msg.id }}, 'down')" title="Not helpful"><i class="far fa-thumbs-down"></i></button>
+                    <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'pdf')" title="Download Notes as PDF"><i class="fas fa-file-pdf text-danger"></i> Download PDF</button>
+                    <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'txt')" title="Download Notes as Text (.txt)"><i class="fas fa-file-alt text-primary"></i> Download TXT</button>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <!-- Clean ChatGPT/Gemini Welcome Screen -->
+          <div class="welcome-desk" id="welcomeDesk">
+            <div class="welcome-emblem">
+              <img src="/static/images/ncsc_logo.png" alt="NCSC Logo" onerror="this.parentElement.innerHTML='<i class=\'fas fa-robot fs-3 text-primary\'></i>'">
+            </div>
+            <h1 class="welcome-title">How can I help you study today?</h1>
+            <p class="welcome-sub">Ask about NCSC BCA syllabi, notes, assignments, exam answers, or technical concepts.</p>
+
+            <div class="starter-grid">
+              <div class="starter-card" onclick="sendSuggested('What are the subjects in BCA Sem 5 and Sem 6?')">
+                <div class="sc-title"><i class="fas fa-book text-primary me-1"></i> Sem 5 &amp; 6 Syllabus</div>
+                <p class="sc-desc">Explore subjects, credits &amp; curriculum structure</p>
+              </div>
+              <div class="starter-card" onclick="sendSuggested('Explain Supervised vs Unsupervised Machine Learning with difference table')">
+                <div class="sc-title"><i class="fas fa-brain text-warning me-1"></i> Course Notes &amp; Concepts</div>
+                <p class="sc-desc">Understand key CS topics with structured explanations</p>
+              </div>
+              <div class="starter-card" onclick="sendSuggested('Explain Apriori algorithm step by step with example')">
+                <div class="sc-title"><i class="fas fa-list-ol text-success me-1"></i> Step-by-Step Assignment Help</div>
+                <p class="sc-desc">Get exam-ready 5/10-mark answers from notes</p>
+              </div>
+              <div class="starter-card" onclick="sendSuggested('Suggest me project topics for my BCA field')">
+                <div class="sc-title"><i class="fas fa-lightbulb text-danger me-1"></i> Project Topics &amp; Ideas</div>
+                <p class="sc-desc">Search trending BCA project ideas with web sources</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Typing Indicator -->
+        <div class="typing-row" id="typingIndicator">
+          <div class="assistant-avatar"><i class="fas fa-robot"></i></div>
+          <div class="typing-dots">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Sticky Prompt Bar -->
+    <footer class="desk-input-dock">
+      <div class="attached-docs-bar" id="attachedDocsBar" style="{% if not attached_docs %}display:none;{% endif %}">
+        {% for doc in attached_docs %}
+        <span class="attach-chip" data-doc-id="{{ doc.id }}" id="attachChip{{ doc.id }}">
+          <i class="fas fa-file-alt text-primary"></i>
+          <span>{{ doc.original_name }}</span>
+          <button type="button" onclick="removeAttachedDoc({{ doc.id }})" title="Remove attachment">&times;</button>
+        </span>
+        {% endfor %}
+      </div>
+      <form id="chatForm" class="prompt-box">
+        <input type="file" id="chatDocInput" class="d-none" accept=".pdf,.docx,.txt">
+        <button type="button" id="attachDocBtn" class="attach-icon-btn" title="Attach PDF, DOCX, or TXT document" onclick="document.getElementById('chatDocInput').click()">
+          <i class="fas fa-paperclip"></i>
+        </button>
+        <textarea id="chatInput" class="prompt-textarea" rows="1" placeholder="Ask Student BCA Assistant anything, or attach a PDF/DOCX/TXT..." autofocus></textarea>
+        <button type="submit" id="sendBtn" class="send-circle-btn" title="Send message">
+          <i class="fas fa-arrow-up"></i>
+        </button>
+      </form>
+      <div class="dock-hint">
+        Grounded in <strong>{{ indexed_docs|length }} verified college documents</strong>, your uploads &amp; live web citations
+      </div>
+    </footer>
+  </main>
+</div>
+{% endif %}
+
+<!-- Verified Knowledge Base Modal -->
+<div class="modal fade" id="kbModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content" style="border-radius:16px;">
+      <div class="modal-header" style="background:var(--primary);color:#fff;">
+        <h6 class="modal-title fw-bold mb-0"><i class="fas fa-database me-2 text-warning"></i>Verified Knowledge Base Documents ({{ indexed_docs|length }})</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="kbFilterInput" class="form-control form-control-sm mb-3" placeholder="Filter documents by semester, subject, or topic..." onkeyup="filterKbModal()">
+        <div class="list-group list-group-flush" id="kbDocsList">
+          {% for doc in indexed_docs %}
+          <a href="{{ url_for('ai.view_document', doc_id=doc.id) }}" target="_blank" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between kb-modal-item">
+            <div class="text-truncate me-2">
+              <i class="far fa-file-alt text-primary me-2"></i>
+              <span class="small fw-semibold">{{ doc.original_name }}</span>
+            </div>
+            <span class="badge bg-light text-dark border flex-shrink-0">{{ doc.chunk_count }} chunks</span>
+          </a>
+          {% else %}
+          <div class="text-center text-muted py-4 small">No documents uploaded yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+if (window.mermaid) {
+  mermaid.initialize({
+    startOnLoad: false,
+    suppressErrors: true,
+    theme: 'base',
+    securityLevel: 'strict',
+    themeVariables: {
+      primaryColor: '#eef2ff',
+      primaryTextColor: '#1e293b',
+      primaryBorderColor: '#1a237e',
+      lineColor: '#1a237e',
+      secondaryColor: '#fff7ed',
+      tertiaryColor: '#f8fafc',
+      fontFamily: 'Inter, system-ui, sans-serif'
+    }
+  });
+}
+let activeConversationId = {{ active_conv_id|tojson if active_conv_id else 'null' }};
+let activeAttachedDocIds = [{% for d in attached_docs %}{{ d.id }}{% if not loop.last %}, {% endif %}{% endfor %}];
+const chatMessages = document.getElementById('chatMessages');
+const streamInner = document.getElementById('streamInner');
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+const typingIndicator = document.getElementById('typingIndicator');
+const sendBtn = document.getElementById('sendBtn');
+const deskSidebar = document.getElementById('deskSidebar');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+const reopenSidebarBtn = document.getElementById('reopenSidebarBtn');
+
+function scrollToBottom() {
+  if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+scrollToBottom();
+
+// Auto-resize textarea like ChatGPT / Gemini
+if (chatInput) {
+  chatInput.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 140) + 'px';
+  });
+}
+
+function toggleDesktopSidebar() {
+  deskSidebar.classList.toggle('collapsed');
+  if (deskSidebar.classList.contains('collapsed')) {
+    reopenSidebarBtn.classList.remove('d-none');
+    reopenSidebarBtn.classList.add('d-md-inline-flex');
+  } else {
+    reopenSidebarBtn.classList.add('d-none');
+    reopenSidebarBtn.classList.remove('d-md-inline-flex');
+  }
+}
+
+function toggleMobileSidebar(open) {
+  if (open) {
+    deskSidebar.classList.add('mobile-open');
+    sidebarBackdrop.classList.add('show');
+  } else {
+    deskSidebar.classList.remove('mobile-open');
+    sidebarBackdrop.classList.remove('show');
+  }
+}
+
+function filterKbModal() {
+  const q = (document.getElementById('kbFilterInput').value || '').toLowerCase().trim();
+  document.querySelectorAll('.kb-modal-item').forEach(el => {
+    el.style.display = el.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatInlineMd(text) {
+  let s = escapeHtml(text);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+?)\*/g, '<em>$1</em>');
+  return s;
+}
+
+function sanitizeAndEnhanceHtml(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  tmp.querySelectorAll('script, iframe, object, embed, form').forEach(el => el.remove());
+  tmp.querySelectorAll('*').forEach(el => {
+    Array.from(el.attributes).forEach(attr => {
+      if (attr.name.toLowerCase().startsWith('on')) el.removeAttribute(attr.name);
+      if ((attr.name === 'href' || attr.name === 'src') && attr.value.trim().toLowerCase().startsWith('javascript:')) {
+        el.removeAttribute(attr.name);
+      }
+    });
+  });
+  tmp.querySelectorAll('table').forEach(tbl => {
+    if (!tbl.parentElement || !tbl.parentElement.classList.contains('chat-table-wrap')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'chat-table-wrap';
+      tbl.parentNode.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    }
+  });
+  return tmp.innerHTML;
+}
+
+function normalizeMarkdownForDisplay(md) {
+  if (!md) return '';
+  let s = md.replace(/\r\n/g, '\n');
+  s = s.replace(/^`{4,}([a-zA-Z0-9_-]*)\s*$/gm, '```$1');
+  const convTex = (expr) => expr.trim()
+    .replace(/\\left\\lfloor/g, '⌊').replace(/\\right\\rfloor/g, '⌋')
+    .replace(/\\lfloor/g, '⌊').replace(/\\rfloor/g, '⌋')
+    .replace(/\\left/g, '').replace(/\\right/g, '')
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1) / ($2)')
+    .replace(/\\(?:text|mathrm|mathbf|mathit)\{([^{}]+)\}/g, '$1')
+    .replace(/\\times\b/g, '×').replace(/\\cdot\b/g, '·').replace(/\\pm\b/g, '±')
+    .replace(/\\sum\b/g, '∑').replace(/\\prod\b/g, '∏').replace(/\\sqrt\b/g, '√')
+    .replace(/\\(?:to|rightarrow)\b/g, '→').replace(/\\Rightarrow\b/g, '⇒')
+    .replace(/\\leq?\b/g, '≤').replace(/\\geq?\b/g, '≥').replace(/\\neq\b/g, '≠')
+    .replace(/\\eta\b/g, 'η').replace(/\\gamma\b/g, 'γ').replace(/\\alpha\b/g, 'α')
+    .replace(/\\beta\b/g, 'β').replace(/\\theta\b/g, 'θ').replace(/\\lambda\b/g, 'λ')
+    .replace(/\\sigma\b/g, 'σ').replace(/\\mu\b/g, 'μ').replace(/\\pi\b/g, 'π')
+    .replace(/\\q?quad\b|\\;|\\,/g, ' ')
+    .replace(/([_^])\{([^{}]+)\}/g, '$1$2')
+    .replace(/[{}]/g, '')
+    .replace(/\s{2,}/g, ' ').trim();
+  const parts = s.split(/(```[\s\S]*?```)/g);
+  return parts.map(p => {
+    if (p.startsWith('```')) return p;
+    return p
+      .replace(/\\\[([\s\S]*?)\\\]/g, (_, ex) => `\n> **Formula:** \`${convTex(ex)}\`\n`)
+      .replace(/\\\(([\s\S]*?)\\\)/g, (_, ex) => `\`${convTex(ex)}\``);
+  }).join('');
+}
+
+function renderMarkdown(md) {
+  if (!md) return '';
+  const cleanMd = normalizeMarkdownForDisplay(md);
+  if (window.marked && typeof marked.parse === 'function') {
+    try {
+      return sanitizeAndEnhanceHtml(marked.parse(cleanMd, { gfm: true, breaks: true }));
+    } catch (e) {
+      console.warn('Marked fallback:', e);
+    }
+  }
+  return sanitizeAndEnhanceHtml(fallbackMarkdown(cleanMd));
+}
+
+function fallbackMarkdown(md) {
+  if (!md) return '';
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (!line) { i++; continue; }
+    if (line.startsWith('```')) {
+      const lang = line.replace(/^`+/, '').trim();
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) { codeLines.push(escapeHtml(lines[i])); i++; }
+      i++;
+      out.push(`<pre><code${lang ? ` class="language-${escapeHtml(lang)}"` : ''}>${codeLines.join('\n')}</code></pre>`);
+      continue;
+    }
+    if (/^([-*_])\1{2,}$/.test(line)) { out.push('<hr>'); i++; continue; }
+    const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (hMatch) { out.push(`<h${hMatch[1].length}>${formatInlineMd(hMatch[2])}</h${hMatch[1].length}>`); i++; continue; }
+    if (line.startsWith('>')) {
+      const qLines = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) { qLines.push(formatInlineMd(lines[i].trim().replace(/^>\s?/, ''))); i++; }
+      out.push(`<blockquote><p>${qLines.join('<br>')}</p></blockquote>`);
+      continue;
+    }
+    if (line.startsWith('|') && line.includes('|', 1)) {
+      const rows = [];
+      while (i < lines.length) {
+        const tl = lines[i].trim();
+        if (!tl.startsWith('|') || !tl.includes('|', 1)) break;
+        if (!/^\|[\s\-:]+(\|[\s\-:]+)*\|?$/.test(tl)) {
+          const t = tl.endsWith('|') ? tl.slice(1, -1) : tl.slice(1);
+          rows.push(t.split('|').map(c => c.trim()));
+        }
+        i++;
+      }
+      if (rows.length) {
+        let tbl = '<div class="chat-table-wrap"><table><thead><tr>' + rows[0].map(c => `<th>${formatInlineMd(c)}</th>`).join('') + '</tr></thead><tbody>';
+        for (let r = 1; r < rows.length; r++) tbl += '<tr>' + rows[r].map(c => `<td>${formatInlineMd(c)}</td>`).join('') + '</tr>';
+        out.push(tbl + '</tbody></table></div>');
+      }
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) { items.push(`<li>${formatInlineMd(lines[i].trim().replace(/^[-*]\s+/, ''))}</li>`); i++; }
+      out.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { items.push(`<li>${formatInlineMd(lines[i].trim().replace(/^\d+\.\s+/, ''))}</li>`); i++; }
+      out.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+    const pLines = [];
+    while (i < lines.length && lines[i].trim() !== '' && !lines[i].trim().startsWith('#') && !lines[i].trim().startsWith('>') && !lines[i].trim().startsWith('```') && !lines[i].trim().startsWith('|') && !/^[-*]\s+/.test(lines[i].trim()) && !/^\d+\.\s+/.test(lines[i].trim())) {
+      pLines.push(formatInlineMd(lines[i].trim()));
+      i++;
+    }
+    if (pLines.length) out.push(`<p>${pLines.join('<br>')}</p>`);
+  }
+  return out.join('\n');
+}
+
+let mermaidCounter = 0;
+async function renderMermaidInElement(container) {
+  if (!container) return;
+  const blocks = container.querySelectorAll('pre code.language-mermaid, code.language-mermaid');
+  for (const codeEl of blocks) {
+    const pre = codeEl.closest('pre') || codeEl;
+    const rawCode = (codeEl.textContent || '').trim();
+    if (!rawCode) continue;
+    const box = document.createElement('div');
+    box.className = 'mermaid-box';
+    let renderedSvg = '';
+    if (window.mermaid) {
+      mermaidCounter += 1;
+      const mmdId = `mmd_${Date.now()}_${mermaidCounter}`;
+      try {
+        const { svg } = await mermaid.render(mmdId, rawCode);
+        renderedSvg = svg || '';
+      } catch (err) {
+        console.warn('Mermaid CDN render fallback:', err);
+      } finally {
+        const dEl = document.getElementById('d' + mmdId);
+        if (dEl) dEl.remove();
+        const rawSvgEl = document.getElementById(mmdId);
+        if (rawSvgEl && !box.contains(rawSvgEl)) rawSvgEl.remove();
+      }
+    }
+    if (!renderedSvg) {
+      try {
+        const res = await fetch('/ai/render-diagram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: rawCode })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          renderedSvg = data.svg || '';
+        }
+      } catch (err2) {
+        console.warn('Backend diagram render failed:', err2);
+      }
+    }
+    if (renderedSvg) {
+      box.innerHTML = renderedSvg;
+      pre.replaceWith(box);
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.msg-row.assistant .msg-bubble').forEach(el => {
+    el.innerHTML = renderMarkdown(el.textContent);
+    renderMermaidInElement(el);
+  });
+});
+
+function hideWelcome() {
+  const wd = document.getElementById('welcomeDesk');
+  if (wd) wd.remove();
+}
+
+function appendMessage(role, text, sources = [], contextPreview = '', messageId = null) {
+  hideWelcome();
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  if (role === 'assistant') {
+    const av = document.createElement('div');
+    av.className = 'assistant-avatar';
+    av.innerHTML = '<i class="fas fa-robot"></i>';
+    row.appendChild(av);
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-content-wrap';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  if (role === 'assistant') {
+    bubble.innerHTML = renderMarkdown(text);
+  } else {
+    bubble.textContent = text;
+  }
+  wrap.appendChild(bubble);
+
+  if (role === 'assistant' && sources && sources.length > 0) {
+    const srcDiv = document.createElement('div');
+    srcDiv.className = 'source-chips';
+    sources.forEach(src => {
+      const chip = document.createElement('a');
+      const isWeb = Boolean(src.url && (src.url.startsWith('http://') || src.url.startsWith('https://')));
+      chip.className = `source-chip ${isWeb ? 'web-citation' : 'doc-citation'}`;
+      chip.href = src.url || '#';
+      chip.target = '_blank';
+      chip.rel = 'noopener noreferrer';
+      chip.innerHTML = isWeb
+        ? `<i class="fas fa-external-link-alt me-1"></i>${escapeHtml(src.name || src.source || 'Web Source')}`
+        : `<i class="fas fa-file-pdf me-1 text-danger"></i>${escapeHtml(src.name || src.source || 'College Document')}`;
+      srcDiv.appendChild(chip);
+    });
+    wrap.appendChild(srcDiv);
+  }
+
+  if (role === 'assistant' && messageId !== null) {
+    const fbBar = document.createElement('div');
+    fbBar.className = 'feedback-bar';
+    fbBar.innerHTML = `
+      <button type="button" class="feedback-btn" onclick="sendFeedback(this, ${messageId}, 'up')" title="Helpful"><i class="far fa-thumbs-up"></i> Helpful</button>
+      <button type="button" class="feedback-btn" onclick="sendFeedback(this, ${messageId}, 'down')" title="Not helpful"><i class="far fa-thumbs-down"></i></button>
+      <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'pdf')" title="Download Notes as PDF"><i class="fas fa-file-pdf text-danger"></i> Download PDF</button>
+      <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'txt')" title="Download Notes as Text (.txt)"><i class="fas fa-file-alt text-primary"></i> Download TXT</button>
+    `;
+    wrap.appendChild(fbBar);
+  }
+
+  row.appendChild(wrap);
+  streamInner.insertBefore(row, typingIndicator);
+  if (role === 'assistant') {
+    renderMermaidInElement(bubble);
+  }
+  scrollToBottom();
+  return row;
+}
+
+async function sendFeedback(btn, messageId, rating) {
+  const bar = btn.closest('.feedback-bar');
+  try {
+    const res = await fetch('/ai/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message_id: messageId, rating })
+    });
+    if (res.ok && bar) {
+      bar.querySelectorAll('.feedback-btn').forEach(b => b.classList.remove('active-up', 'active-down'));
+      btn.classList.add(rating === 'up' ? 'active-up' : 'active-down');
+      let note = bar.querySelector('.fb-note');
+      if (!note) {
+        note = document.createElement('small');
+        note.className = 'fb-note text-muted ms-1';
+        note.style.fontSize = '0.73rem';
+        bar.appendChild(note);
+      }
+      note.textContent = 'Thanks for your feedback!';
+    }
+  } catch (e) {}
+}
+
+async function downloadNotesFile(btn, messageId, format) {
+  const originalHtml = btn.innerHTML;
+  const endpoint = format === 'txt' ? '/ai/download-txt' : '/ai/download-pdf';
+  const fallbackName = format === 'txt' ? 'NCSC_BCA_Notes.txt' : 'NCSC_BCA_Notes.pdf';
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Preparing ${format.toUpperCase()}...`;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message_id: messageId })
+    });
+    if (!res.ok) throw new Error('File export failed');
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') || '';
+    const match = disp.match(/filename="?([^";]+)"?/i);
+    const filename = match ? match[1] : fallbackName;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert(`Could not download ${format.toUpperCase()}. Please try again.`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
+}
+
+function addAttachedDocChip(docId, docName) {
+  if (!activeAttachedDocIds.includes(docId)) activeAttachedDocIds.push(docId);
+  const bar = document.getElementById('attachedDocsBar');
+  if (!bar) return;
+  bar.style.display = 'flex';
+  if (document.getElementById(`attachChip${docId}`)) return;
+  const chip = document.createElement('span');
+  chip.className = 'attach-chip';
+  chip.id = `attachChip${docId}`;
+  chip.dataset.docId = docId;
+  chip.innerHTML = `<i class="fas fa-file-alt text-primary"></i><span>${escapeHtml(docName)}</span><button type="button" onclick="removeAttachedDoc(${docId})" title="Remove attachment">&times;</button>`;
+  bar.appendChild(chip);
+}
+
+async function removeAttachedDoc(docId) {
+  activeAttachedDocIds = activeAttachedDocIds.filter(id => id !== docId);
+  const chip = document.getElementById(`attachChip${docId}`);
+  if (chip) chip.remove();
+  const bar = document.getElementById('attachedDocsBar');
+  if (bar && bar.children.length === 0) bar.style.display = 'none';
+  try { await fetch(`/ai/uploads/${docId}`, { method: 'DELETE' }); } catch (e) {}
+}
+
+const chatDocInput = document.getElementById('chatDocInput');
+if (chatDocInput) {
+  chatDocInput.addEventListener('change', async function() {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    const attachBtn = document.getElementById('attachDocBtn');
+    const origHtml = attachBtn.innerHTML;
+    attachBtn.disabled = true;
+    attachBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      if (activeConversationId) fd.append('conversation_id', activeConversationId);
+      const res = await fetch('/ai/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.conversation_id) {
+          activeConversationId = data.conversation_id;
+          if (!document.getElementById(`convItem${data.conversation_id}`)) {
+            addSidebarConvItem(data.conversation_id, data.conversation_title || file.name);
+          }
+        }
+        addAttachedDocChip(data.doc_id, data.name);
+        chatInput.focus();
+      } else {
+        alert(data.error || 'Could not upload document.');
+      }
+    } catch (e) {
+      alert('Upload failed. Please try again.');
+    } finally {
+      attachBtn.disabled = false;
+      attachBtn.innerHTML = origHtml;
+      this.value = '';
+    }
+  });
+}
+
+async function sendMessage(message) {
+  if (!message.trim()) return;
+  toggleMobileSidebar(false);
+  appendMessage('user', message);
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+  chatInput.disabled = true;
+  sendBtn.disabled = true;
+  typingIndicator.style.display = 'flex';
+  scrollToBottom();
+
+  try {
+    const payload = { message, doc_ids: activeAttachedDocIds };
+    if (activeConversationId) payload.conversation_id = activeConversationId;
+    const res = await fetch('/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    typingIndicator.style.display = 'none';
+    if (res.ok && data.response) {
+      if (data.conversation_id) activeConversationId = data.conversation_id;
+      const msgRow = appendMessage('assistant', data.response, data.sources || [], data.context_preview || '', data.message_id || null);
+      if (data.conversation_id && !document.getElementById(`convItem${data.conversation_id}`)) {
+        addSidebarConvItem(data.conversation_id, data.conversation_title || message);
+      }
+      if (data.wants_pdf && msgRow) {
+        const pdfBtn = msgRow.querySelector('.feedback-btn[title*="PDF"]');
+        if (pdfBtn) {
+          pdfBtn.style.borderColor = '#dc2626';
+          pdfBtn.style.background = '#fef2f2';
+          pdfBtn.style.color = '#b91c1c';
+          pdfBtn.style.fontWeight = '600';
+        }
+      }
+    } else {
+      appendMessage('assistant', data.error || 'Sorry, something went wrong. Please try again.', data.sources || []);
+    }
+  } catch (err) {
+    typingIndicator.style.display = 'none';
+    appendMessage('assistant', 'Network error. Please check your connection and try again.');
+  } finally {
+    chatInput.disabled = false;
+    sendBtn.disabled = false;
+    chatInput.focus();
+  }
+}
+
+function addSidebarConvItem(convId, title) {
+  const container = document.getElementById('savedChatsContainer');
+  if (!container || document.querySelector('.guest-auth-box')) return;
+  const hint = document.getElementById('noChatsHint');
+  if (hint) hint.remove();
+  container.querySelectorAll('.chat-history-item').forEach(el => el.classList.remove('active'));
+  const item = document.createElement('div');
+  item.className = 'chat-history-item active';
+  item.id = `convItem${convId}`;
+  item.innerHTML = `
+    <a href="/?chat=${convId}" class="text-truncate text-decoration-none text-reset flex-grow-1" title="${escapeHtml(title)}">
+      <i class="far fa-comment-alt me-2 opacity-75"></i>${escapeHtml(title)}
+    </a>
+    <button type="button" class="chat-del-btn" onclick="deleteConversation(event, ${convId})" title="Delete chat"><i class="fas fa-times"></i></button>
+  `;
+  container.prepend(item);
+}
+
+async function submitStudentAuth(e, endpoint) {
+  e.preventDefault();
+  const alertBox = document.getElementById('studentAuthAlert');
+  const formData = new FormData(e.target);
+  const payload = Object.fromEntries(formData.entries());
+  alertBox.classList.add('d-none');
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      location.href = '/';
+    } else {
+      alertBox.className = 'alert alert-danger small py-2';
+      alertBox.textContent = data.error || 'Authentication failed.';
+      alertBox.classList.remove('d-none');
+    }
+  } catch (err) {
+    alertBox.className = 'alert alert-danger small py-2';
+    alertBox.textContent = 'Connection error. Please try again.';
+    alertBox.classList.remove('d-none');
+  }
+}
+
+async function studentLogout() {
+  try {
+    await fetch('/ai/auth/logout', { method: 'POST' });
+    location.href = '/';
+  } catch (e) {}
+}
+
+async function deleteConversation(e, convId) {
+  e.preventDefault();
+  e.stopPropagation();
+  try {
+    const res = await fetch(`/ai/conversations/${convId}`, { method: 'DELETE' });
+    if (res.ok) {
+      const el = document.getElementById(`convItem${convId}`);
+      if (el) el.remove();
+      if (window.location.search.includes(`chat=${convId}`)) location.href = '/';
+    }
+  } catch (err) {}
+}
+
+function sendSuggested(text) {
+  sendMessage(text);
+}
+
+async function startNewChat() {
+  try {
+    const res = await fetch('/ai/conversations/new', { method: 'POST' });
+    if (res.ok) location.href = '/?new=1';
+  } catch (e) {}
+}
+
+async function resetChatSession() {
+  try {
+    const res = await fetch('/ai/clear', { method: 'POST' });
+    if (res.ok) location.href = '/';
+  } catch (e) {}
+}
+
+if (chatForm && chatInput) {
+  chatForm.addEventListener('submit', e => { e.preventDefault(); sendMessage(chatInput.value); });
+  chatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(chatInput.value); }
+  });
+}
+const clearChatBtn = document.getElementById('clearChatBtn');
+if (clearChatBtn) clearChatBtn.addEventListener('click', resetChatSession);
+const newChatBtn = document.getElementById('newChatBtn');
+if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Admissions – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Admissions</li>
+      </ol>
+    </nav>
+    <h1>Admissions</h1>
+    <p class="lead mb-0 opacity-75">Step-by-step guide to joining Narmada College of Science & Commerce via GCAS.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="alert alert-warning border-0 p-4 mb-5 fade-up" style="border-radius:var(--radius);">
+      <i class="fas fa-exclamation-triangle me-2"></i>
+      <strong>Important Disclaimer:</strong> Admission process, dates, and document requirements may vary by academic year and VNSGU / GCAS guidelines. Please verify current requirements with the college office before applying.
+    </div>
+
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Step-by-Step Admission Process</h2>
+      <p class="section-subtitle">Follow these 7 steps for admission at NCSC</p>
+    </div>
+
+    <div class="row g-4">
+      {% set steps = [
+        {'num':'1','title':'Apply through GCAS','desc':'Register and submit your online application through the Gujarat Common Admission System (GCAS) portal, selecting NCSC and your preferred course.'},
+        {'num':'2','title':'Wait for College Allotment / Offer Letter','desc':'Track merit rounds on the GCAS portal and wait for your seat allotment or offer letter from the college.'},
+        {'num':'3','title':'Accept the Allotment on GCAS','desc':'Log in to the GCAS portal within the stipulated deadline and confirm/accept your seat allotment.'},
+        {'num':'4','title':'Visit College with Required Documents','desc':'Report to the NCSC campus office with original documents and photocopies for verification.'},
+        {'num':'5','title':'Document Verification at College','desc':'College staff will verify your marksheets, certificates, identity proof, and GCAS allotment details.'},
+        {'num':'6','title':'Fee Payment','desc':'Complete the prescribed college/university fee payment as instructed during admission confirmation.'},
+        {'num':'7','title':'Join College WhatsApp Group','desc':'Once enrolled, you will be added to the official class/college WhatsApp group for timetable and academic updates.'}
+      ] %}
+
+      {% for s in steps %}
+      <div class="col-lg-4 col-md-6 fade-up">
+        <div class="card h-100 p-4">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="width:45px;height:45px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;flex-shrink:0;">
+              {{ s.num }}
+            </div>
+            <h5 class="mb-0" style="color:var(--primary);font-weight:700;">{{ s.title }}</h5>
+          </div>
+          <p class="small text-muted mb-0" style="line-height:1.75;">{{ s.desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Required Documents Card -->
+      <div class="col-lg-8 fade-up">
+        <div class="card h-100 p-4" style="background:var(--light);border-left:5px solid var(--accent);">
+          <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;" class="mb-3">
+            <i class="fas fa-folder-open me-2 text-accent"></i>Required Documents Checklist (Step 4)
+          </h4>
+          <div class="row g-2 small">
+            {% set docs = [
+              'GCAS Application Form',
+              'GCAS Offer / Allotment Letter',
+              '10th (SSC) Marksheet & Passing Certificate',
+              '12th (HSC) Marksheet & Passing Certificate',
+              'School Leaving / Transfer Certificate (LC/TC)',
+              'Aadhaar Card (Photocopy & Original)',
+              'Passport-Size Photographs',
+              'Caste / Income / Other Certificates (if applicable)'
+            ] %}
+            {% for d in docs %}
+            <div class="col-md-6">
+              <div class="bg-white p-2 px-3 rounded-3 shadow-sm">
+                <i class="fas fa-check-circle text-success me-2"></i>{{ d }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Eligibility per Course -->
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Eligibility Overview</h2>
+      <p class="section-subtitle">General eligibility criteria per program (verify with VNSGU / GCAS norms)</p>
+    </div>
+    <div class="row g-3">
+      {% set elig = [
+        ('BCA', '12th Pass (Science or Commerce stream with English)'),
+        ('B.Sc. CS', '12th Pass (Science stream)'),
+        ('B.Com', '12th Pass (Commerce or equivalent stream)'),
+        ('BBA', '12th Pass (Any stream)'),
+        ('MBA', 'Graduation in any discipline (per VNSGU / admission norms)'),
+        ('M.Sc.', 'B.Sc. in relevant science discipline (per VNSGU norms)')
+      ] %}
+      {% for name, crit in elig %}
+      <div class="col-md-6 fade-up">
+        <div class="card p-3 h-100">
+          <div class="d-flex align-items-center gap-3">
+            <span class="badge bg-primary px-3 py-2" style="min-width:85px;">{{ name }}</span>
+            <span class="small fw-medium">{{ crit }}</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Contact CTA -->
+<section style="background:#fff;">
+  <div class="container text-center fade-up">
+    <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Need Admission Assistance?</h3>
+    <p class="text-muted mx-auto mb-4" style="max-width:550px;">Ask our AI Assistant or contact the college office for guidance on GCAS and course selection.</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{{ url_for('main.contact') }}" class="btn btn-primary btn-lg"><i class="fas fa-envelope me-2"></i>Contact College Office</a>
+      <a href="{{ url_for('ai.index') }}" class="btn btn-accent btn-lg"><i class="fas fa-robot me-2"></i>Ask AI Assistant</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

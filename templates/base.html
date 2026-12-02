@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Narmada College of Science & Commerce - NCSC Bharuch, Gujarat. Affiliated to VNSGU.">
+  <title>{% block title %}NCSC – Narmada College of Science & Commerce{% endblock %}</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <style>
+    :root {
+      --primary: #1a237e;
+      --secondary: #283593;
+      --accent: #ff6f00;
+      --accent-light: #fff3e0;
+      --light: #e8eaf6;
+      --white: #ffffff;
+      --text: #212121;
+      --text-secondary: #546e7a;
+      --border: #e0e0e0;
+      --shadow: 0 4px 20px rgba(26,35,126,0.08);
+      --shadow-hover: 0 8px 30px rgba(26,35,126,0.15);
+      --radius: 12px;
+      --radius-lg: 20px;
+      --transition: all 0.3s ease;
+    }
+    body { font-family: 'Inter', system-ui, sans-serif; color: var(--text); }
+    .navbar { background: var(--primary) !important; box-shadow: 0 2px 20px rgba(0,0,0,0.15); padding: 0.6rem 0; }
+    .navbar-brand img { height: 50px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); }
+    .navbar-brand span { color: white; font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600; }
+    .nav-link { color: rgba(255,255,255,0.9) !important; font-weight: 500; transition: var(--transition); padding: 0.5rem 0.8rem !important; font-size: 0.88rem; }
+    .nav-link:hover, .nav-link.active { color: var(--accent) !important; }
+    .navbar-toggler { border-color: rgba(255,255,255,0.4); }
+    .navbar-toggler-icon { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255,255,255,0.9%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e"); }
+    .dropdown-menu { border: none; box-shadow: 0 8px 30px rgba(26,35,126,0.15); border-radius: var(--radius); padding: 0.5rem; }
+    .dropdown-item { border-radius: 8px; font-size: 0.88rem; font-weight: 500; padding: 0.5rem 1rem; transition: var(--transition); }
+    .dropdown-item:hover { background: var(--light); color: var(--primary); }
+    .section-title { font-family: 'Playfair Display', serif; color: var(--primary); font-size: 2.2rem; font-weight: 700; }
+    .section-subtitle { color: var(--text-secondary); font-size: 1.1rem; }
+    .section-divider { width: 60px; height: 4px; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 2px; }
+    .card { border: none; border-radius: var(--radius); box-shadow: var(--shadow); transition: var(--transition); }
+    .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-3px); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); border-radius: 8px; font-weight: 600; padding: 10px 24px; transition: var(--transition); }
+    .btn-primary:hover { background: var(--secondary); border-color: var(--secondary); transform: translateY(-1px); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: white; border-radius: 8px; font-weight: 600; padding: 10px 24px; transition: var(--transition); }
+    .btn-accent:hover { background: #e65100; border-color: #e65100; color: white; transform: translateY(-1px); }
+    .btn-outline-light { border-radius: 8px; font-weight: 600; padding: 10px 24px; transition: var(--transition); }
+    .badge-accent { background: var(--accent); color: white; }
+    .text-primary-custom { color: var(--primary) !important; }
+    .bg-light-custom { background: var(--light) !important; }
+    .icon-box { width: 60px; height: 60px; border-radius: 50%; background: var(--light); display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.5rem; flex-shrink: 0; }
+    .icon-box-accent { background: var(--accent-light); color: var(--accent); }
+    .page-hero { background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); color: white; padding: 80px 0 60px; }
+    .page-hero h1 { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 700; }
+    footer { background: #0d1333; color: rgba(255,255,255,0.8); padding: 60px 0 0; }
+    footer h5 { color: white; font-family: 'Playfair Display', serif; }
+    footer a { color: rgba(255,255,255,0.7); text-decoration: none; transition: var(--transition); }
+    footer a:hover { color: var(--accent); }
+    footer ul { list-style: none; padding: 0; }
+    footer ul li { margin-bottom: 0.5rem; }
+    footer ul li a::before { content: "›"; margin-right: 6px; color: var(--accent); }
+    .footer-contact li { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 0.8rem; }
+    .footer-contact li i { color: var(--accent); margin-top: 3px; }
+    .footer-bottom { background: rgba(0,0,0,0.3); padding: 1rem 0; margin-top: 3rem; }
+    .flash-container { position: fixed; top: 80px; right: 20px; z-index: 9999; max-width: 380px; }
+    .alert { border-radius: var(--radius); border: none; }
+    .fade-up { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+    section { padding: 80px 0; }
+    @media (max-width: 768px) {
+      .section-title { font-size: 1.7rem; }
+      .page-hero h1 { font-size: 1.8rem; }
+      section { padding: 50px 0; }
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg sticky-top" id="mainNav">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('main.home') }}">
+      <img src="/static/images/ncsc_logo.png" alt="NCSC Logo" onerror="this.style.display='none'">
+      <span style="font-size:1.05rem;">Student BCA Assistant <small style="font-size:0.75rem;opacity:0.8;">| NCSC</small></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('main.home') }}"><i class="fas fa-home me-1"></i>Home</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link fw-semibold" href="{{ url_for('ai.index') }}" style="color:var(--accent) !important;"><i class="fas fa-robot me-1"></i>Chat Assistant</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('bca.index') }}"><i class="fas fa-laptop-code me-1"></i>Explore BCA</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('courses.index') }}"><i class="fas fa-graduation-cap me-1"></i>Courses</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('faculty.index') }}"><i class="fas fa-chalkboard-teacher me-1"></i>Faculty</a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Resources</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url_for('facilities.index') }}"><i class="fas fa-desktop me-2 text-primary-custom"></i>Labs & Facilities</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('facilities.library') }}"><i class="fas fa-book me-2 text-primary-custom"></i>Library Rules</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('admissions.index') }}"><i class="fas fa-info-circle me-2 text-primary-custom"></i>Admission Guide</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('admissions.scholarships') }}"><i class="fas fa-award me-2 text-primary-custom"></i>Scholarship Info</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('careers.index') }}"><i class="fas fa-briefcase me-2 text-primary-custom"></i>IT Careers & Internships</a></li>
+          </ul>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">About</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url_for('main.about') }}"><i class="fas fa-university me-2 text-primary-custom"></i>About NCSC</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.principal') }}"><i class="fas fa-user-tie me-2 text-primary-custom"></i>Principal's Desk</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('events.index') }}"><i class="fas fa-calendar-alt me-2 text-primary-custom"></i>Campus Life & Events</a></li>
+          </ul>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('main.contact') }}"><i class="fas fa-envelope me-1"></i>Contact</a>
+        </li>
+        <li class="nav-item ms-lg-1">
+          <a class="btn btn-accent btn-sm" href="{{ url_for('ai.index') }}">
+            <i class="fas fa-comments me-1"></i>Ask Chatbot
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show shadow" role="alert">
+          <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }} me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4 col-md-6">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img src="/static/images/ncsc_logo.png" alt="NCSC Logo" style="height:55px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);" onerror="this.style.display='none'">
+          <div>
+            <h5 class="mb-0" style="font-size:1rem;">Narmada College of</h5>
+            <h5 class="mb-0" style="font-size:1rem;">Science & Commerce</h5>
+          </div>
+        </div>
+        <p style="font-size:0.88rem;line-height:1.8;">Affiliated to Veer Narmad South Gujarat University (VNSGU), committed to excellence in education and holistic development.</p>
+        <p class="mt-2" style="font-size:0.85rem;color:rgba(255,255,255,0.5);font-style:italic;">
+          <i class="fas fa-quote-left me-1" style="color:var(--accent);font-size:0.7rem;"></i>
+          विज्ञानं यज्ञं तनुते
+          <i class="fas fa-quote-right ms-1" style="color:var(--accent);font-size:0.7rem;"></i>
+        </p>
+        <div class="mt-3">
+          <a href="https://new.narmadacollege.ac.in/" target="_blank" class="fs-5 me-3"><i class="fas fa-globe"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <h5>Quick Links</h5>
+        <ul>
+          <li><a href="{{ url_for('main.home') }}">Home</a></li>
+          <li><a href="{{ url_for('main.about') }}">About College</a></li>
+          <li><a href="{{ url_for('main.principal') }}">Principal's Desk</a></li>
+          <li><a href="{{ url_for('faculty.index') }}">Faculty</a></li>
+          <li><a href="{{ url_for('events.index') }}">Events</a></li>
+          <li><a href="{{ url_for('events.achievements') }}">Achievements</a></li>
+          <li><a href="{{ url_for('main.contact') }}">Contact</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <h5>Courses</h5>
+        <ul>
+          <li><a href="{{ url_for('courses.detail', course_name='bca') }}">BCA</a></li>
+          <li><a href="{{ url_for('courses.detail', course_name='bsc-cs') }}">B.Sc. Computer Science</a></li>
+          <li><a href="{{ url_for('courses.detail', course_name='bcom') }}">B.Com</a></li>
+          <li><a href="{{ url_for('courses.detail', course_name='bba') }}">BBA</a></li>
+          <li><a href="{{ url_for('courses.detail', course_name='mba') }}">MBA</a></li>
+          <li><a href="{{ url_for('courses.detail', course_name='msc') }}">M.Sc.</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4 col-md-6">
+        <h5>Contact Info</h5>
+        <ul class="footer-contact">
+          <li><i class="fas fa-map-marker-alt"></i><span style="font-size:0.88rem;">Zadeshwar Road, Bharuch, Gujarat – 392 011</span></li>
+          <li><i class="fas fa-phone"></i><span style="font-size:0.88rem;">Please contact college for phone number</span></li>
+          <li><i class="fas fa-envelope"></i><span style="font-size:0.88rem;">Please contact college for email</span></li>
+          <li><i class="fas fa-globe"></i><a href="https://new.narmadacollege.ac.in/" target="_blank" style="font-size:0.88rem;">new.narmadacollege.ac.in</a></li>
+          <li><i class="fas fa-clock"></i><span style="font-size:0.88rem;">Office: ~11 AM – 5 PM (Mon–Sat)</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-md-6 text-center text-md-start">
+          <small style="color:rgba(255,255,255,0.5);">&copy; 2024 Narmada College of Science & Commerce. All rights reserved.</small>
+        </div>
+        <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
+          <small style="color:rgba(255,255,255,0.5);">
+            Affiliated to <strong style="color:rgba(255,255,255,0.7);">VNSGU</strong> | Managed by <strong style="color:rgba(255,255,255,0.7);">NESRS</strong>
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Custom JS -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  setTimeout(() => {
+    document.querySelectorAll('.flash-container .alert').forEach(el => { try { new bootstrap.Alert(el).close(); } catch(e){} });
+  }, 5000);
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+  window.addEventListener('scroll', () => {
+    document.getElementById('mainNav').style.boxShadow = window.scrollY > 50 ? '0 4px 30px rgba(0,0,0,0.25)' : '0 2px 20px rgba(0,0,0,0.15)';
+  });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

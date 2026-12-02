@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}Explore BCA – Bachelor of Computer Applications | NCSC{% endblock %}
+
+{% block extra_css %}
+<style>
+  .roadmap-step { position: relative; padding-left: 36px; border-left: 3px solid var(--primary); padding-bottom: 24px; }
+  .roadmap-step:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .roadmap-dot { position: absolute; left: -11px; top: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 3px solid white; box-shadow: 0 0 0 2px var(--primary); }
+  .quiz-option { cursor: pointer; transition: var(--transition); border: 2px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+  .quiz-option:hover { border-color: var(--primary); background: var(--light); }
+  .quiz-option input:checked + span { font-weight: 600; color: var(--primary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Explore BCA</li>
+      </ol>
+    </nav>
+    <span class="badge badge-accent mb-2">Bachelor of Computer Applications</span>
+    <h1>Explore BCA at NCSC</h1>
+    <p class="lead mb-0 opacity-75">Your complete guide to the 3-year (6-semester) VNSGU BCA program, skills, career roadmap, and FAQs.</p>
+  </div>
+</section>
+
+<!-- What is BCA, Why, Who -->
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-5 fade-up">
+        <div class="card h-100 p-4 p-lg-5" style="background:var(--light);">
+          <div class="icon-box mb-3"><i class="fas fa-laptop-code"></i></div>
+          <h2 class="section-title mb-3" style="font-size:1.8rem;">What is BCA?</h2>
+          <p style="color:var(--text-secondary);line-height:1.8;">
+            <strong>BCA (Bachelor of Computer Applications)</strong> is a 3-year (6-semester) undergraduate degree under Veer Narmad South Gujarat University (VNSGU) focused on software development, programming, databases, web technologies, and IT systems.
+          </p>
+          <ul class="list-unstyled small mt-3 mb-0">
+            <li class="mb-2"><i class="fas fa-clock me-2 text-accent"></i><strong>Duration:</strong> 3 Years / 6 Semesters</li>
+            <li class="mb-2"><i class="fas fa-university me-2 text-accent"></i><strong>University:</strong> VNSGU, Surat</li>
+            <li><i class="fas fa-check-circle me-2 text-success"></i><strong>Eligibility:</strong> 12th Pass (Science or Commerce with English)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-lg-7 fade-up">
+        <div class="row g-4 h-100">
+          <div class="col-12">
+            <div class="card p-4">
+              <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">
+                <i class="fas fa-star text-accent me-2"></i>Why Choose BCA?
+              </h4>
+              <div class="row g-2 small text-muted mt-1">
+                <div class="col-md-6"><i class="fas fa-check text-success me-2"></i>Strong practical coding & project focus</div>
+                <div class="col-md-6"><i class="fas fa-check text-success me-2"></i>Open to both Science & Commerce students</div>
+                <div class="col-md-6"><i class="fas fa-check text-success me-2"></i>Direct gateway to IT & software careers</div>
+                <div class="col-md-6"><i class="fas fa-check text-success me-2"></i>Ideal foundation for MCA & MBA (IT)</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="card p-4">
+              <h4 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">
+                <i class="fas fa-user-graduate text-primary-custom me-2"></i>Who Should Pursue BCA?
+              </h4>
+              <p class="small text-muted mb-0" style="line-height:1.8;">
+                Students who enjoy logical problem-solving, building websites or apps, working with databases, and pursuing a career in software development, UI/UX, data analytics, or IT services—even if they come from a Commerce background with English.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Semester Overview -->
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="text-center mb-4 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Semester-Wise Overview</h2>
+      <p class="section-subtitle">Example subjects per semester — <strong>general guidance only, not official VNSGU syllabus</strong></p>
+    </div>
+
+    <div class="row g-4">
+      {% set sems = [
+        ('Semester 1', ['C Programming & Logic', 'Computer Fundamentals', 'Business / Discrete Math', 'Communication Skills']),
+        ('Semester 2', ['Data Structures', 'Object-Oriented Programming (C++)', 'HTML, CSS & Web Basics', 'DBMS Fundamentals']),
+        ('Semester 3', ['Java / Python Programming', 'Operating Systems', 'SQL & Relational Databases', 'Software Engineering']),
+        ('Semester 4', ['Web App Development', 'Computer Networks', 'System Analysis & Design', 'Practical Coding Labs']),
+        ('Semester 5', ['Advanced Programming', 'Cloud / Mobile Concepts', 'Software Testing & QA', 'Minor Project']),
+        ('Semester 6', ['Major Software Project', 'Emerging Tech Topics', 'Project Documentation', 'Seminar & Viva'])
+      ] %}
+      {% for sem_title, subjects in sems %}
+      <div class="col-lg-4 col-md-6 fade-up">
+        <div class="card h-100 p-4">
+          <span class="badge bg-primary mb-2" style="width:fit-content;">{{ sem_title }}</span>
+          <ul class="list-unstyled small text-muted mb-0 mt-2">
+            {% for sub in subjects %}
+            <li class="mb-2"><i class="fas fa-angle-right text-accent me-2"></i>{{ sub }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Skills, Careers, Higher Ed & Roadmap -->
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-6 fade-up">
+        <div class="section-divider mb-3"></div>
+        <h2 class="section-title mb-3" style="font-size:1.8rem;">Skills You'll Gain</h2>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% set skills = ['C / C++ / Java / Python','HTML, CSS, JavaScript','SQL & Database Design','Data Structures & Algorithms','Git & Version Control','Software Testing','Problem Solving','Team Project Delivery'] %}
+          {% for sk in skills %}
+          <span class="badge bg-light-custom text-primary-custom p-2 px-3" style="border:1px solid var(--border);font-size:0.86rem;">{{ sk }}</span>
+          {% endfor %}
+        </div>
+
+        <h3 class="mt-4 mb-3" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Career Opportunities</h3>
+        <ul class="list-unstyled small text-muted" style="line-height:1.9;">
+          <li><i class="fas fa-briefcase text-accent me-2"></i>Software Developer / Junior Engineer</li>
+          <li><i class="fas fa-globe text-accent me-2"></i>Full-Stack / Frontend Web Developer</li>
+          <li><i class="fas fa-database text-accent me-2"></i>Database Administrator / SQL Developer</li>
+          <li><i class="fas fa-bug text-accent me-2"></i>QA / Software Test Engineer</li>
+          <li><i class="fas fa-headset text-accent me-2"></i>IT Support & Systems Analyst</li>
+        </ul>
+
+        <h3 class="mt-4 mb-3" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Higher Education Options</h3>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge bg-primary p-2 px-3">MCA (Master of Computer Applications)</span>
+          <span class="badge bg-secondary p-2 px-3">MBA – IT / Systems</span>
+          <span class="badge bg-primary p-2 px-3">M.Sc. CS / M.Sc. IT</span>
+          <span class="badge bg-secondary p-2 px-3">M.Tech (after MCA/M.Sc.)</span>
+        </div>
+      </div>
+
+      <div class="col-lg-6 fade-up">
+        <div class="section-divider mb-3"></div>
+        <h2 class="section-title mb-4" style="font-size:1.8rem;">BCA Career Roadmap</h2>
+        <div class="roadmap-step">
+          <div class="roadmap-dot"></div>
+          <h6 class="fw-bold" style="color:var(--primary);">Year 1: Build Foundations</h6>
+          <p class="small text-muted mb-0">Master C/C++, logic building, HTML/CSS, and fundamental database concepts.</p>
+        </div>
+        <div class="roadmap-step">
+          <div class="roadmap-dot"></div>
+          <h6 class="fw-bold" style="color:var(--primary);">Year 2: Core Development & Projects</h6>
+          <p class="small text-muted mb-0">Learn Java/Python, SQL, OS, and networks; start building GitHub portfolio projects.</p>
+        </div>
+        <div class="roadmap-step">
+          <div class="roadmap-dot"></div>
+          <h6 class="fw-bold" style="color:var(--primary);">Year 3: Specialization & Internships</h6>
+          <p class="small text-muted mb-0">Complete your major project, explore local IT internships, and prepare for placements or MCA/MBA entrance.</p>
+        </div>
+        <div class="roadmap-step">
+          <div class="roadmap-dot"></div>
+          <h6 class="fw-bold" style="color:var(--primary);">Post-Graduation: Launch & Grow</h6>
+          <p class="small text-muted mb-0">Enter industry as a developer/analyst or pursue higher degrees like MCA, M.Sc. IT, or MBA-IT.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive Career Interest Quiz -->
+<section style="background:var(--light);" id="quizSection">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 fade-up">
+        <div class="card p-4 p-lg-5">
+          <div class="text-center mb-4">
+            <span class="badge badge-accent mb-2">Interactive Tool</span>
+            <h2 class="section-title" style="font-size:1.9rem;">BCA Career Interest Quiz</h2>
+            <p class="text-muted small mb-0">Answer 5 quick questions to discover which tech path suits your interests best.</p>
+          </div>
+
+          <form id="bcaQuizForm" novalidate>
+            {% set questions = [
+              ('q1', '1. Which activity sounds most exciting to you?', [
+                ('web', 'Designing interactive websites and user interfaces'),
+                ('backend', 'Writing logic, APIs, and solving algorithmic puzzles'),
+                ('data', 'Organizing data, writing SQL queries, and finding patterns'),
+                ('mgmt', 'Coordinating teams, planning products, and talking to clients')
+              ]),
+              ('q2', '2. What kind of college project would you pick?', [
+                ('web', 'A responsive college portal or e-commerce frontend'),
+                ('backend', 'A Python/Java automation or chatbot application'),
+                ('data', 'A student analytics dashboard with database reporting'),
+                ('mgmt', 'A startup business plan and software requirement spec')
+              ]),
+              ('q3', '3. Which skill do you want to master first?', [
+                ('web', 'HTML, CSS, JavaScript & UI Frameworks'),
+                ('backend', 'Python, Java & Object-Oriented Design'),
+                ('data', 'SQL, Databases & Data Analytics'),
+                ('mgmt', 'Software Testing, Agile & IT Project Management')
+              ]),
+              ('q4', '4. How do you prefer solving problems?', [
+                ('web', 'Visually, by prototyping layouts and user flows'),
+                ('backend', 'Step-by-step through code and architecture'),
+                ('data', 'By analyzing numbers, tables, and structured facts'),
+                ('mgmt', 'By organizing tasks and guiding people to a goal')
+              ]),
+              ('q5', '5. What is your ideal post-BCA step?', [
+                ('web', 'Frontend / Full-Stack Web Developer role'),
+                ('backend', 'Software Engineer role or MCA'),
+                ('data', 'Database / Data Analyst role or M.Sc. IT'),
+                ('mgmt', 'IT Business Analyst role or MBA-IT')
+              ])
+            ] %}
+
+            {% for qid, qtext, opts in questions %}
+            <div class="mb-4 quiz-question-block" id="block_{{ qid }}">
+              <p class="fw-semibold mb-2" style="color:var(--primary);">{{ qtext }}</p>
+              <div class="row g-2">
+                {% for val, label in opts %}
+                <div class="col-md-6">
+                  <label class="quiz-option d-flex align-items-center gap-2 w-100">
+                    <input type="radio" name="{{ qid }}" value="{{ val }}">
+                    <span class="small">{{ label }}</span>
+                  </label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+
+            <div id="quizError" class="text-danger small fw-semibold text-center mb-3 d-none"></div>
+
+            <div class="text-center mt-4">
+              <button type="submit" id="getRecommendationBtn" class="btn btn-accent btn-lg px-5">Get My Recommendation</button>
+            </div>
+          </form>
+
+          <div id="quizResult" class="mt-4 d-none border-0 p-4 rounded-3 shadow-sm" style="background:var(--light);color:var(--primary);border-left:5px solid var(--accent) !important;">
+            <h5 class="fw-bold mb-1" id="quizResultTitle"></h5>
+            <p class="mb-0 small" id="quizResultDesc"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 FAQs Accordion -->
+<section style="background:#fff;">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <p class="section-subtitle">10 common questions about BCA at NCSC</p>
+    </div>
+
+    <div class="row justify-content-center">
+      <div class="col-lg-9 fade-up">
+        <div class="accordion" id="bcaFaq">
+          {% set faqs = [
+            ('What is the full form of BCA?', 'BCA stands for Bachelor of Computer Applications.'),
+            ('What is the duration of the BCA course at NCSC?', 'BCA is a 3-year undergraduate program divided into 6 semesters under VNSGU.'),
+            ('Can Commerce students apply for BCA?', 'Yes, students who have passed 12th in Science or Commerce with English are eligible, subject to VNSGU and GCAS norms.'),
+            ('Is Mathematics mandatory in 12th for BCA?', 'Commerce and Science students with English are eligible as per VNSGU norms; verify specific yearly rules on GCAS or with the college office.'),
+            ('Which university is the BCA degree affiliated with?', 'The BCA program at NCSC is affiliated with Veer Narmad South Gujarat University (VNSGU), Surat.'),
+            ('Does NCSC have computer labs for BCA practicals?', 'Yes, NCSC has 2 dedicated computer laboratories for hands-on programming, database, and project work.'),
+            ('How do I apply for BCA admission?', 'Applications are submitted online through the Gujarat Common Admission System (GCAS) portal, followed by document verification at NCSC.'),
+            ('What career options are available after BCA?', 'Graduates can work as Software Developers, Web Developers, Database Administrators, QA Testers, or IT Support Analysts.'),
+            ('Can I pursue MCA or MBA after BCA?', 'Yes, BCA is an ideal foundation for MCA, MBA (IT), M.Sc. CS, or M.Sc. IT.'),
+            ('Where can I ask more specific questions about BCA?', 'You can use our AI College Assistant for instant answers or contact the NCSC college office.')
+          ] %}
+          {% for q, a in faqs %}
+          <div class="accordion-item border-0 mb-2 shadow-sm rounded-3 overflow-hidden">
+            <h2 class="accordion-header">
+              <button class="accordion-button {{ 'collapsed' if not loop.first }}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ loop.index }}">
+                <strong>{{ loop.index }}. {{ q }}</strong>
+              </button>
+            </h2>
+            <div id="faq{{ loop.index }}" class="accordion-collapse collapse {{ 'show' if loop.first }}" data-bs-parent="#bcaFaq">
+              <div class="accordion-body text-muted small">{{ a }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="text-center mt-5">
+          <a href="{{ url_for('ai.index') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-robot me-2"></i>Ask AI About BCA
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('bcaQuizForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const errorBox = document.getElementById('quizError');
+  const counts = { web: 0, backend: 0, data: 0, mgmt: 0 };
+  const missing = [];
+  for (let i = 1; i <= 5; i++) {
+    const checked = document.querySelector(`input[name="q${i}"]:checked`);
+    if (!checked) {
+      missing.push(i);
+    } else {
+      counts[checked.value]++;
+    }
+  }
+  if (missing.length > 0) {
+    errorBox.textContent = `Please answer Question ${missing.join(', ')} before getting your recommendation.`;
+    errorBox.classList.remove('d-none');
+    const firstMissing = document.getElementById(`block_q${missing[0]}`);
+    if (firstMissing) firstMissing.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  errorBox.classList.add('d-none');
+  const top = Object.keys(counts).reduce((a, b) => counts[a] >= counts[b] ? a : b);
+  const recommendations = {
+    web: { title: 'Recommended Path: Web & UI/UX Development', desc: 'You enjoy visual creativity and interactive design! Focus on HTML5, CSS3, JavaScript, React/Bootstrap, and build a strong portfolio of web apps.' },
+    backend: { title: 'Recommended Path: Software Engineering & Backend', desc: 'You love logic and problem-solving! Dive deep into Python, Java, C++, Data Structures, and consider pursuing MCA after BCA.' },
+    data: { title: 'Recommended Path: Database & Data Analytics', desc: 'You have an analytical mindset! Master SQL, relational databases, Python data libraries, and explore M.Sc. IT or Data Analytics.' },
+    mgmt: { title: 'Recommended Path: IT Business Analysis & QA/Management', desc: 'You combine tech understanding with leadership! Explore Software Testing, Agile, Product Management, and MBA-IT after graduation.' }
+  };
+  document.getElementById('quizResultTitle').textContent = recommendations[top].title;
+  document.getElementById('quizResultDesc').textContent = recommendations[top].desc;
+  const box = document.getElementById('quizResult');
+  box.classList.remove('d-none');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+</script>
+{% endblock %}

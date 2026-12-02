@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Contact & Enquiry – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Contact</li>
+      </ol>
+    </nav>
+    <h1>Contact & Enquiry</h1>
+    <p class="lead mb-0 opacity-75">Get in touch with Narmada College of Science & Commerce, Bharuch.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row g-5">
+      <!-- Contact Info & Map -->
+      <div class="col-lg-5 fade-up">
+        <div class="section-divider mb-3"></div>
+        <h2 class="section-title mb-4" style="font-size:1.9rem;">College Information</h2>
+
+        <div class="card p-4 mb-4" style="background:var(--light);">
+          <ul class="list-unstyled mb-0">
+            <li class="d-flex align-items-start gap-3 mb-3">
+              <div class="icon-box" style="width:44px;height:44px;font-size:1.1rem;"><i class="fas fa-map-marker-alt"></i></div>
+              <div>
+                <strong class="d-block" style="color:var(--primary);">Address</strong>
+                <span class="small text-muted">Zadeshwar Road, Bharuch, Gujarat – 392 011</span>
+              </div>
+            </li>
+            <li class="d-flex align-items-start gap-3 mb-3">
+              <div class="icon-box" style="width:44px;height:44px;font-size:1.1rem;"><i class="fas fa-phone"></i></div>
+              <div>
+                <strong class="d-block" style="color:var(--primary);">Phone</strong>
+                <span class="small text-muted">Please contact college office for current phone number</span>
+              </div>
+            </li>
+            <li class="d-flex align-items-start gap-3 mb-3">
+              <div class="icon-box" style="width:44px;height:44px;font-size:1.1rem;"><i class="fas fa-envelope"></i></div>
+              <div>
+                <strong class="d-block" style="color:var(--primary);">Email</strong>
+                <span class="small text-muted">Please contact college office for official email</span>
+              </div>
+            </li>
+            <li class="d-flex align-items-start gap-3 mb-3">
+              <div class="icon-box" style="width:44px;height:44px;font-size:1.1rem;"><i class="fas fa-globe"></i></div>
+              <div>
+                <strong class="d-block" style="color:var(--primary);">Website</strong>
+                <a href="https://new.narmadacollege.ac.in/" target="_blank" class="small text-decoration-none fw-semibold">https://new.narmadacollege.ac.in/</a>
+              </div>
+            </li>
+            <li class="d-flex align-items-start gap-3">
+              <div class="icon-box icon-box-accent" style="width:44px;height:44px;font-size:1.1rem;"><i class="fas fa-clock"></i></div>
+              <div>
+                <strong class="d-block" style="color:var(--primary);">Office Hours</strong>
+                <span class="small text-muted">Approximately 11:00 AM – 5:00 PM (Mon–Sat)</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Map Card -->
+        <div class="card overflow-hidden">
+          <iframe
+            title="NCSC Bharuch Location"
+            src="https://www.google.com/maps?q=Narmada+College+of+Science+and+Commerce+Zadeshwar+Road+Bharuch+Gujarat&output=embed"
+            width="100%" height="230" style="border:0;" allowfullscreen="" loading="lazy">
+          </iframe>
+          <div class="p-3 bg-light-custom text-center">
+            <a href="https://www.google.com/maps/search/?api=1&query=Narmada+College+of+Science+and+Commerce+Zadeshwar+Road+Bharuch+Gujarat" target="_blank" class="small fw-semibold text-decoration-none">
+              <i class="fas fa-external-link-alt me-1"></i>Open in Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enquiry Form -->
+      <div class="col-lg-7 fade-up">
+        <div class="card p-4 p-lg-5">
+          <div class="section-divider mb-3"></div>
+          <h2 class="section-title mb-2" style="font-size:1.9rem;">Send an Enquiry</h2>
+          <p class="text-muted small mb-4">Have a question about admissions, courses, or campus facilities? Fill out the form below.</p>
+
+          <div id="enquiryAlert" class="alert d-none" role="alert"></div>
+
+          <form id="enquiryForm" novalidate>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="name" class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="name" name="name" placeholder="Enter your full name" required>
+              </div>
+              <div class="col-md-6">
+                <label for="email" class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" required>
+              </div>
+              <div class="col-md-6">
+                <label for="phone" class="form-label fw-semibold small">Phone Number</label>
+                <input type="tel" class="form-control" id="phone" name="phone" placeholder="Optional phone number">
+              </div>
+              <div class="col-md-6">
+                <label for="course_interest" class="form-label fw-semibold small">Course Interest</label>
+                <select class="form-select" id="course_interest" name="course_interest">
+                  <option value="BCA">BCA</option>
+                  <option value="B.Sc. CS">B.Sc. CS</option>
+                  <option value="B.Com">B.Com</option>
+                  <option value="BBA">BBA</option>
+                  <option value="MBA">MBA</option>
+                  <option value="M.Sc.">M.Sc.</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label for="message" class="form-label fw-semibold small">Message <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="message" name="message" rows="5" placeholder="Write your enquiry here..." required></textarea>
+              </div>
+              <div class="col-12 mt-3">
+                <button type="submit" id="submitBtn" class="btn btn-primary btn-lg w-100">
+                  <i class="fas fa-paper-plane me-2"></i>Submit Enquiry
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('enquiryForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const alertBox = document.getElementById('enquiryAlert');
+  const submitBtn = document.getElementById('submitBtn');
+
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const course_interest = document.getElementById('course_interest').value;
+  const message = document.getElementById('message').value.trim();
+
+  if (!name || !email || !message) {
+    alertBox.className = 'alert alert-danger';
+    alertBox.textContent = 'Please fill in all required fields (Name, Email, and Message).';
+    alertBox.classList.remove('d-none');
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+
+  try {
+    const res = await fetch('/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, phone, course_interest, message })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      alertBox.className = 'alert alert-success';
+      alertBox.textContent = data.message || 'Thank you! Your enquiry has been submitted.';
+      alertBox.classList.remove('d-none');
+      this.reset();
+    } else {
+      alertBox.className = 'alert alert-danger';
+      alertBox.textContent = data.error || 'Could not submit enquiry. Please try again.';
+      alertBox.classList.remove('d-none');
+    }
+  } catch (err) {
+    alertBox.className = 'alert alert-danger';
+    alertBox.textContent = 'Network error. Please try again.';
+    alertBox.classList.remove('d-none');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Submit Enquiry';
+  }
+});
+</script>
+{% endblock %}

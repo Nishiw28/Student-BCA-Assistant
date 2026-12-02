@@ -1,0 +1,15 @@
+flask
+flask-sqlalchemy
+flask-login
+python-dotenv
+gunicorn
+openai
+werkzeug
+pypdf2
+python-docx
+sentence-transformers
+numpy
+scikit-learn
+Pillow
+reportlab
+matplotlib

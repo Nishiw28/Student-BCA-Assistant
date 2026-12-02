@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – NCSC{% endblock %}
+
+{% block extra_css %}
+<style>
+  .admin-sidebar { background: var(--primary); min-height: calc(100vh - 76px); color: white; border-radius: var(--radius); }
+  .admin-nav-link { color: rgba(255,255,255,0.8); padding: 10px 16px; border-radius: 8px; display: flex; align-items: center; gap: 10px; text-decoration: none; transition: var(--transition); font-size: 0.92rem; font-weight: 500; }
+  .admin-nav-link:hover, .admin-nav-link.active { background: rgba(255,255,255,0.15); color: white; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4" style="background:#f5f7fb;min-height:80vh;">
+  <div class="container">
+    <div class="row g-4">
+      <!-- Sidebar -->
+      <div class="col-lg-3">
+        <div class="admin-sidebar p-3 p-lg-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom border-white border-opacity-25">
+            <i class="fas fa-user-shield fs-4 text-warning"></i>
+            <div>
+              <h6 class="mb-0 fw-bold">Admin Panel</h6>
+              <small class="opacity-75">NCSC Bharuch</small>
+            </div>
+          </div>
+          <nav class="d-flex flex-column gap-2">
+            <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-link active"><i class="fas fa-tachometer-alt"></i>Dashboard</a>
+            <a href="{{ url_for('admin.documents') }}" class="admin-nav-link"><i class="fas fa-file-upload"></i>Knowledge Documents</a>
+            <a href="{{ url_for('admin.enquiries') }}" class="admin-nav-link"><i class="fas fa-envelope-open-text"></i>Enquiries</a>
+            <a href="{{ url_for('admin.announcements') }}" class="admin-nav-link"><i class="fas fa-bullhorn"></i>Announcements</a>
+            <hr class="border-white border-opacity-25 my-2">
+            <a href="{{ url_for('admin.logout') }}" class="admin-nav-link text-warning"><i class="fas fa-sign-out-alt"></i>Logout</a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Main Area -->
+      <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h2 class="mb-1" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Dashboard Overview</h2>
+            <p class="small text-muted mb-0">Manage AI knowledge base, student enquiries, and college announcements.</p>
+          </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6 col-xl-3">
+            <div class="card p-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="icon-box"><i class="fas fa-file-alt"></i></div>
+                <div>
+                  <h3 class="mb-0 fw-bold" style="color:var(--primary);">{{ doc_count|default(0) }}</h3>
+                  <small class="text-muted">Documents</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-3">
+            <div class="card p-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="icon-box"><i class="fas fa-envelope"></i></div>
+                <div>
+                  <h3 class="mb-0 fw-bold" style="color:var(--primary);">{{ enquiry_count|default(0) }}</h3>
+                  <small class="text-muted">Total Enquiries</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-3">
+            <div class="card p-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="icon-box icon-box-accent"><i class="fas fa-bell"></i></div>
+                <div>
+                  <h3 class="mb-0 fw-bold" style="color:var(--accent);">{{ new_enquiries|default(0) }}</h3>
+                  <small class="text-muted">New Enquiries</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-xl-3">
+            <div class="card p-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="icon-box"><i class="fas fa-bullhorn"></i></div>
+                <div>
+                  <h3 class="mb-0 fw-bold" style="color:var(--primary);">{{ announcement_count|default(0) }}</h3>
+                  <small class="text-muted">Announcements</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card p-4 mb-4">
+          <h5 class="mb-3" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Quick Actions</h5>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="{{ url_for('admin.documents') }}" class="btn btn-primary"><i class="fas fa-cloud-upload-alt me-2"></i>Upload AI Document</a>
+            <a href="{{ url_for('admin.enquiries') }}" class="btn btn-accent"><i class="fas fa-inbox me-2"></i>Review Enquiries ({{ new_enquiries|default(0) }})</a>
+            <a href="{{ url_for('admin.announcements') }}" class="btn btn-outline-primary"><i class="fas fa-plus me-2"></i>Post Announcement</a>
+            <a href="{{ url_for('ai.index') }}" class="btn btn-outline-secondary" target="_blank"><i class="fas fa-robot me-2"></i>Test AI Chat</a>
+          </div>
+        </div>
+
+        <!-- Recent Summary -->
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-bold" style="color:var(--primary);">Knowledge Base Status</h6>
+                <a href="{{ url_for('admin.documents') }}" class="small text-decoration-none">Manage →</a>
+              </div>
+              <p class="small text-muted mb-0">
+                Upload PDF, DOCX, or TXT college documents to power the RAG-based AI College Assistant. Currently <strong>{{ doc_count|default(0) }}</strong> document(s) indexed.
+              </p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="mb-0 fw-bold" style="color:var(--primary);">Student Enquiries</h6>
+                <a href="{{ url_for('admin.enquiries') }}" class="small text-decoration-none">View All →</a>
+              </div>
+              <p class="small text-muted mb-0">
+                You have <strong>{{ new_enquiries|default(0) }}</strong> unread student enquiry/enquiries out of <strong>{{ enquiry_count|default(0) }}</strong> total submissions.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

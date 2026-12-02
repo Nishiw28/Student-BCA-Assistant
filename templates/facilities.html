@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Facilities – NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active text-white">Facilities</li>
+      </ol>
+    </nav>
+    <h1>Our Facilities</h1>
+    <p class="lead mb-0 opacity-75">Campus infrastructure supporting academic learning, events, and student life.</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="text-center mb-5 fade-up">
+      <div class="section-divider mx-auto mb-3"></div>
+      <h2 class="section-title">Campus Infrastructure</h2>
+      <p class="section-subtitle">Well-equipped spaces for practical training, seminars, and extracurricular growth</p>
+    </div>
+
+    <div class="row g-4">
+      {% set facilities = [
+        {
+          'icon': 'fa-desktop',
+          'title': '2 Computer Laboratories',
+          'badge': 'Computing & IT',
+          'desc': 'Two dedicated computer laboratories equipped with modern desktop systems and essential software tools to support practical sessions for BCA, B.Sc. Computer Science, and IT coursework.',
+          'details': ['Hands-on programming & DBMS practicals', 'Guided lab sessions with faculty', 'Project & coding practice environment']
+        },
+        {
+          'icon': 'fa-microphone-alt',
+          'title': 'Conference Hall',
+          'badge': 'Seminars & Workshops',
+          'desc': 'A spacious conference hall designed for academic seminars, guest lectures, student presentations, workshops, and formal college gatherings.',
+          'details': ['Academic seminars & guest talks', 'Departmental workshops & orientations', 'Audio-visual presentation support']
+        },
+        {
+          'icon': 'fa-futbol',
+          'title': 'Sports Ground',
+          'badge': 'Sports & Recreation',
+          'desc': 'Open campus ground providing students space for outdoor sports, physical fitness, NSS activities, and inter-class recreational events.',
+          'details': ['Outdoor sports & athletics', 'Annual sports activities', 'Student recreation & NSS drills']
+        },
+        {
+          'icon': 'fa-theater-masks',
+          'title': 'Stage & Cultural Space',
+          'badge': 'Cultural Events',
+          'desc': 'Dedicated stage area for college celebrations, Annual Function, Teachers Day programs, Navratri festivities, and student performances.',
+          'details': ['Annual Function & cultural showcases', 'Student music, drama & stand-up events', 'Festival celebrations & competitions']
+        }
+      ] %}
+
+      {% for f in facilities %}
+      <div class="col-lg-6 fade-up">
+        <div class="card h-100 p-4 p-lg-5">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="icon-box"><i class="fas {{ f.icon }}"></i></div>
+            <span class="badge badge-accent">{{ f.badge }}</span>
+          </div>
+          <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">{{ f.title }}</h3>
+          <p style="color:var(--text-secondary);line-height:1.8;">{{ f.desc }}</p>
+          <ul class="list-unstyled mb-0 mt-2">
+            {% for d in f.details %}
+            <li class="mb-2 small text-muted"><i class="fas fa-check-circle text-success me-2"></i>{{ d }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--light);">
+  <div class="container">
+    <div class="card p-4 p-lg-5 fade-up" style="border-left:5px solid var(--primary);">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <h3 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Explore the College Library</h3>
+          <p class="text-muted mb-0">Learn about borrowing rules, library card access, approximate timings, and book request procedures.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('facilities.library') }}" class="btn btn-primary btn-lg"><i class="fas fa-book me-2"></i>Visit Library Page</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

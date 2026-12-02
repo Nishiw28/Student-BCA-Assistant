@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% set key = course_name|lower %}
+
+{% set course_data = {
+  'bca': {
+    'code': 'BCA',
+    'title': 'Bachelor of Computer Applications',
+    'level': 'Undergraduate Program',
+    'duration': '3 Years (6 Semesters)',
+    'affiliation': 'Veer Narmad South Gujarat University (VNSGU)',
+    'eligibility': '12th Pass in Science or Commerce stream with English (as per VNSGU / GCAS norms).',
+    'icon': 'fa-laptop-code',
+    'overview': 'The Bachelor of Computer Applications (BCA) is a 3-year undergraduate degree designed to build strong practical and theoretical skills in software development, database management, web technologies, and computer networks.',
+    'semesters': [
+      'Semester 1: C Programming, Computer Fundamentals, Mathematics, Communication Skills',
+      'Semester 2: Data Structures, Object-Oriented Programming (C++), Web Design (HTML/CSS), DBMS Basics',
+      'Semester 3: Java / Python Programming, Operating Systems, Relational Databases (SQL), Software Engineering',
+      'Semester 4: Web Application Development, Computer Networks, System Analysis & Design, Practical Labs',
+      'Semester 5: Advanced Programming, Mobile/Cloud Concepts, Software Testing, Minor Project',
+      'Semester 6: Major Software Project, Emerging Technologies, Seminar & Viva'
+    ],
+    'careers': ['Software Developer', 'Web Developer', 'Database Administrator', 'UI/UX Developer', 'QA / Software Tester', 'IT Support Analyst', 'Higher Studies: MCA, MBA (IT), M.Sc. IT']
+  },
+  'bsc-cs': {
+    'code': 'B.Sc. CS',
+    'title': 'B.Sc. Computer Science',
+    'level': 'Undergraduate Program',
+    'duration': '3 Years (6 Semesters)',
+    'affiliation': 'Veer Narmad South Gujarat University (VNSGU)',
+    'eligibility': '12th Pass in Science stream (as per VNSGU / GCAS norms).',
+    'icon': 'fa-microchip',
+    'overview': 'B.Sc. Computer Science combines core computer science theory with mathematical rigor and hands-on programming, preparing students for software engineering, research, and postgraduate computing degrees.',
+    'semesters': [
+      'Semester 1: Programming Fundamentals, Digital Logic, Mathematics, Lab Work',
+      'Semester 2: Data Structures, Discrete Mathematics, Object-Oriented Concepts, Lab Work',
+      'Semester 3: Operating Systems, Database Management Systems, Computer Architecture',
+      'Semester 4: Algorithms, Computer Networks, Web Technologies',
+      'Semester 5: Software Engineering, Theory of Computation, Electives & Mini Project',
+      'Semester 6: Major Project, Advanced Computing Topics & Practical Examination'
+    ],
+    'careers': ['Software Engineer', 'Systems Analyst', 'Backend Developer', 'Data Analyst', 'Research & Higher Studies: M.Sc. CS, MCA']
+  },
+  'bcom': {
+    'code': 'B.Com',
+    'title': 'Bachelor of Commerce',
+    'level': 'Undergraduate Program',
+    'duration': '3 Years (6 Semesters)',
+    'affiliation': 'Veer Narmad South Gujarat University (VNSGU)',
+    'eligibility': '12th Pass (Commerce or equivalent per VNSGU / GCAS norms).',
+    'icon': 'fa-chart-line',
+    'overview': 'The Bachelor of Commerce (B.Com) program builds expertise in accounting, finance, economics, taxation, and commercial law, opening doors to corporate finance, banking, and professional certifications.',
+    'semesters': [
+      'Semester 1: Financial Accounting, Business Economics, Business Communication',
+      'Semester 2: Corporate Accounting, Microeconomics, Principles of Management',
+      'Semester 3: Cost Accounting, Business Statistics, Mercantile Law',
+      'Semester 4: Management Accounting, Macroeconomics, Company Law',
+      'Semester 5: Auditing, Direct & Indirect Taxation, Financial Management',
+      'Semester 6: Advanced Accounting / Finance Electives, Business Environment, Project'
+    ],
+    'careers': ['Accountant', 'Financial Analyst', 'Tax Consultant', 'Banking & Insurance Executive', 'Higher Studies: M.Com, MBA, CA, CS']
+  },
+  'bba': {
+    'code': 'BBA',
+    'title': 'Bachelor of Business Administration',
+    'level': 'Undergraduate Program',
+    'duration': '3 Years (6 Semesters)',
+    'affiliation': 'Veer Narmad South Gujarat University (VNSGU)',
+    'eligibility': '12th Pass in any stream (as per VNSGU / GCAS norms).',
+    'icon': 'fa-briefcase',
+    'overview': 'BBA is a 3-year management degree focused on leadership, organizational management, marketing, human resources, and entrepreneurship.',
+    'semesters': [
+      'Semester 1: Principles of Management, Business Economics, Business Accounting',
+      'Semester 2: Organizational Behavior, Business Mathematics, Marketing Basics',
+      'Semester 3: Human Resource Management, Financial Management, Business Law',
+      'Semester 4: Operations Management, Research Methodology, Costing',
+      'Semester 5: Strategic Management, Entrepreneurship, Specialization Electives',
+      'Semester 6: Business Ethics, International Business, Management Project'
+    ],
+    'careers': ['Management Trainee', 'Marketing Executive', 'HR Coordinator', 'Business Development Associate', 'Higher Studies: MBA, PGDM']
+  },
+  'mba': {
+    'code': 'MBA',
+    'title': 'Master of Business Administration',
+    'level': 'Postgraduate Program',
+    'duration': '2 Years (4 Semesters)',
+    'affiliation': 'Veer Narmad South Gujarat University (VNSGU)',
+    'eligibility': 'Bachelor’s degree in any discipline (as per VNSGU / admission norms).',
+    'icon': 'fa-building',
+    'overview': 'The MBA program develops strategic decision-making, analytical capability, and leadership skills across Finance, Marketing, Human Resources, and Operations.',
+    'semesters': [
+      'Semester 1: Management Principles, Managerial Economics, Accounting for Managers, Quantitative Methods',
+      'Semester 2: Marketing Management, Corporate Finance, HR Management, Operations Research',
+      'Semester 3: Strategic Management, Summer Internship Review, Core Specialization Papers',
+      'Semester 4: Entrepreneurship, Business Ethics, Specialization Electives & Dissertation'
+    ],
+    'careers': ['Business Analyst', 'Marketing Manager', 'Financial Manager', 'HR Manager', 'Operations Lead', 'Entrepreneur']
+  },
+  'msc': {
+    'code': 'M.Sc.',
+    'title': 'Master of Science',
+    'level': 'Postgraduate Program',
+    'duration': '2 Years (4 Semesters)',
+    'affiliation': 'Veer Narmad South Gujarat University (VNSGU)',
+    'eligibility': 'B.Sc. in relevant science discipline (as per VNSGU norms).',
+    'icon': 'fa-flask',
+    'overview': 'The Master of Science (M.Sc.) program offers advanced theoretical knowledge, laboratory research methodology, and specialization for careers in industry, academia, and R&D.',
+    'semesters': [
+      'Semester 1: Advanced Core Theory, Practical Lab Techniques, Research Foundations',
+      'Semester 2: Specialized Subject Modules, Instrumental/Computational Methods, Lab Work',
+      'Semester 3: Advanced Electives, Literature Seminar, Research Methodology',
+      'Semester 4: Dissertation / Research Project, Specialized Electives & Viva'
+    ],
+    'careers': ['Research Associate', 'Quality Control Specialist', 'Lab Analyst', 'Lecturer / Educator', 'Ph.D. & R&D Opportunities']
+  }
+} %}
+
+{% set c = course_data.get(key, course_data['bca']) %}
+
+{% block title %}{{ c.code }} – {{ c.title }} | NCSC Bharuch{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb" style="font-size:0.85rem;">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.home') }}" class="text-white-50 text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('courses.index') }}" class="text-white-50 text-decoration-none">Courses</a></li>
+        <li class="breadcrumb-item active text-white">{{ c.code }}</li>
+      </ol>
+    </nav>
+    <span class="badge badge-accent mb-2">{{ c.level }}</span>
+    <h1>{{ c.title }} ({{ c.code }})</h1>
+    <p class="lead mb-0 opacity-75">{{ c.duration }} • {{ c.affiliation }}</p>
+  </div>
+</section>
+
+<section style="background:#fff;">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-8 fade-up">
+        <div class="section-divider mb-3"></div>
+        <h2 class="section-title mb-3" style="font-size:1.9rem;">Program Overview</h2>
+        <p style="color:var(--text-secondary);line-height:1.85;font-size:1.05rem;">{{ c.overview }}</p>
+
+        <h3 class="mt-5 mb-3" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Semester Structure</h3>
+        <p class="small text-muted mb-3"><i class="fas fa-info-circle me-1"></i>General curriculum overview for guidance. Please refer to official VNSGU syllabus for exact subject codes.</p>
+        <div class="row g-3">
+          {% for sem in c.semesters %}
+          <div class="col-12">
+            <div class="card p-3" style="background:var(--light);">
+              <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-primary rounded-pill px-3 py-2">{{ loop.index }}</span>
+                <span class="fw-medium" style="color:var(--text);">{{ sem }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <h3 class="mt-5 mb-3" style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Career Prospects</h3>
+        <div class="d-flex flex-wrap gap-2">
+          {% for career in c.careers %}
+          <span class="badge bg-light-custom text-primary-custom p-2 px-3" style="font-size:0.88rem;border:1px solid var(--border);">
+            <i class="fas fa-briefcase me-1 text-accent"></i>{{ career }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="col-lg-4 fade-up">
+        <div class="card p-4 sticky-top" style="top:95px;background:var(--light);">
+          <div class="text-center mb-4">
+            <div class="icon-box mx-auto mb-3"><i class="fas {{ c.icon }}"></i></div>
+            <h5 style="color:var(--primary);font-family:'Playfair Display',serif;font-weight:700;">Quick Information</h5>
+          </div>
+          <ul class="list-unstyled small mb-4">
+            <li class="py-2 border-bottom"><strong>Course:</strong> {{ c.title }}</li>
+            <li class="py-2 border-bottom"><strong>Duration:</strong> {{ c.duration }}</li>
+            <li class="py-2 border-bottom"><strong>University:</strong> {{ c.affiliation }}</li>
+            <li class="py-2"><strong>Eligibility:</strong> {{ c.eligibility }}</li>
+          </ul>
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('admissions.index') }}" class="btn btn-accent"><i class="fas fa-graduation-cap me-2"></i>Admission Process</a>
+            {% if key == 'bca' %}
+            <a href="{{ url_for('ai.index') }}" class="btn btn-primary"><i class="fas fa-robot me-2"></i>Ask AI About BCA</a>
+            <a href="{{ url_for('bca.index') }}" class="btn btn-outline-primary"><i class="fas fa-compass me-2"></i>Full Explore BCA Guide</a>
+            {% endif %}
+            <a href="{{ url_for('main.contact') }}" class="btn btn-outline-secondary">Enquire Now</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

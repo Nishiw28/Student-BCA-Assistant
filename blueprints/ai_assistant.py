@@ -1,0 +1,1054 @@
+from flask import Blueprint, render_template, request, jsonify, session, send_from_directory, send_file, current_app, abort
+from extensions import db
+from models import StudentUser, ChatConversation, ChatHistory, ChatFeedback, Document
+from datetime import datetime
+import uuid
+import os
+import re
+import json
+
+ai_bp = Blueprint('ai', __name__)
+
+def _get_current_student():
+    """Returns the currently signed-in StudentUser from Flask session, or None for guests."""
+    sid = session.get('student_id')
+    if not sid:
+        return None
+    student = db.session.get(StudentUser, sid)
+    if not student:
+        session.pop('student_id', None)
+        session.pop('student_email', None)
+        session.pop('student_name', None)
+        return None
+    return student
+
+def render_chat_desk():
+    """Renders the ChatGPT/Claude-style BCA AI Workspace (Sign-In required before viewing or starting chats)."""
+    if 'chat_session_id' not in session:
+        session['chat_session_id'] = str(uuid.uuid4())
+
+    student = _get_current_student()
+    conversations = []
+    active_conv_id = None
+    history_rows = []
+
+    if student:
+        conversations = ChatConversation.query.filter_by(student_id=student.id).order_by(ChatConversation.updated_at.desc()).all()
+        req_chat_id = request.args.get('chat', type=int)
+        if request.args.get('new') == '1':
+            session.pop('conversation_id', None)
+            active_conv_id = None
+        elif req_chat_id:
+            conv = ChatConversation.query.filter_by(id=req_chat_id, student_id=student.id).first()
+            if conv:
+                active_conv_id = conv.id
+                session['conversation_id'] = conv.id
+        elif session.get('conversation_id'):
+            conv = ChatConversation.query.filter_by(id=session['conversation_id'], student_id=student.id).first()
+            if conv:
+                active_conv_id = conv.id
+            else:
+                session.pop('conversation_id', None)
+
+        if active_conv_id:
+            history_rows = ChatHistory.query.filter_by(
+                conversation_id=active_conv_id, student_id=student.id
+            ).order_by(ChatHistory.created_at).all()
+    else:
+        # Strict privacy: never load or expose any chat history before student sign-in
+        session.pop('conversation_id', None)
+
+    history = []
+    for h in history_rows:
+        parsed_sources = []
+        if h.sources_json:
+            try:
+                parsed_sources = json.loads(h.sources_json)
+            except Exception:
+                parsed_sources = []
+        history.append({
+            'id': h.id,
+            'role': h.role,
+            'content': h.content,
+            'sources': parsed_sources
+        })
+
+    indexed_docs = Document.query.filter(
+        Document.status == 'processed',
+        Document.student_id.is_(None)
+    ).order_by(Document.uploaded_at.desc()).all()
+
+    attached_docs = []
+    if student and active_conv_id:
+        attached_docs = Document.query.filter_by(
+            student_id=student.id,
+            conversation_id=active_conv_id,
+            status='processed'
+        ).order_by(Document.uploaded_at.asc()).all()
+
+    return render_template(
+        'ai_assistant.html',
+        history=history,
+        indexed_docs=indexed_docs,
+        attached_docs=attached_docs,
+        student_user=student,
+        conversations=conversations,
+        active_conv_id=active_conv_id
+    )
+
+@ai_bp.route('/')
+def index():
+    return render_chat_desk()
+
+@ai_bp.route('/document/<int:doc_id>')
+def view_document(doc_id):
+    doc = Document.query.get_or_404(doc_id)
+    if doc.student_id is not None:
+        student = _get_current_student()
+        if not student or student.id != doc.student_id:
+            return abort(403, description="Access denied.")
+    upload_folder = current_app.config.get('UPLOAD_FOLDER')
+    kb_folder = current_app.config.get('KNOWLEDGE_BASE_FOLDER')
+    
+    if upload_folder and os.path.exists(os.path.join(upload_folder, doc.filename)):
+        return send_from_directory(
+            upload_folder,
+            doc.filename,
+            as_attachment=False,
+            download_name=doc.original_name
+        )
+    elif kb_folder and os.path.exists(os.path.join(kb_folder, doc.filename)):
+        return send_from_directory(
+            kb_folder,
+            doc.filename,
+            as_attachment=False,
+            download_name=doc.original_name
+        )
+    return abort(404, description="Document file not found on server.")
+
+
+@ai_bp.route('/upload', methods=['POST'])
+def student_upload_document():
+    """Allows signed-in students to attach PDF/DOCX/TXT documents directly in chat for Document-First RAG."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Please sign in first to upload documents.', 'auth_required': True}), 401
+
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file provided.'}), 400
+    file = request.files['file']
+    if not file or not file.filename:
+        return jsonify({'error': 'No file selected.'}), 400
+
+    ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else ''
+    if ext not in {'pdf', 'docx', 'txt'}:
+        return jsonify({'error': 'Supported formats for chat attachments are PDF, DOCX, and TXT.'}), 400
+
+    from werkzeug.utils import secure_filename
+    from ai.rag import process_document
+
+    safe_orig = secure_filename(file.filename) or f"attachment_{int(datetime.utcnow().timestamp())}.{ext}"
+    unique_name = f"stu_{student.id}_{uuid.uuid4()}_{safe_orig}"
+    upload_folder = current_app.config['UPLOAD_FOLDER']
+    os.makedirs(upload_folder, exist_ok=True)
+    filepath = os.path.join(upload_folder, unique_name)
+    file.save(filepath)
+
+    if 'chat_session_id' not in session:
+        session['chat_session_id'] = str(uuid.uuid4())
+
+    req_conv_id = request.form.get('conversation_id', type=int) or session.get('conversation_id')
+    conv = ChatConversation.query.filter_by(id=req_conv_id, student_id=student.id).first() if req_conv_id else None
+    if not conv:
+        conv = ChatConversation(
+            student_id=student.id,
+            session_id=session['chat_session_id'],
+            title=f"Document: {safe_orig[:40]}"
+        )
+        db.session.add(conv)
+        db.session.commit()
+        session['conversation_id'] = conv.id
+
+    doc = Document(
+        filename=unique_name,
+        original_name=safe_orig,
+        file_type=ext,
+        status='processing',
+        student_id=student.id,
+        conversation_id=conv.id,
+        uploaded_at=datetime.utcnow(),
+    )
+    db.session.add(doc)
+    db.session.commit()
+
+    success, msg = process_document(doc.id, filepath, ext)
+    if not success:
+        return jsonify({'error': msg, 'doc_id': doc.id}), 400
+
+    return jsonify({
+        'success': True,
+        'doc_id': doc.id,
+        'name': doc.original_name,
+        'file_type': doc.file_type,
+        'chunk_count': doc.chunk_count,
+        'conversation_id': conv.id,
+        'conversation_title': conv.title,
+        'url': f'/ai/document/{doc.id}',
+        'message': f'Attached "{doc.original_name}" ({doc.chunk_count} sections indexed). Ask any question about it!',
+    })
+
+
+@ai_bp.route('/uploads/<int:doc_id>', methods=['DELETE'])
+def student_remove_document(doc_id):
+    """Detaches/deletes a student-uploaded chat document owned by the signed-in student."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+    doc = Document.query.filter_by(id=doc_id, student_id=student.id).first()
+    if not doc:
+        return jsonify({'error': 'Document not found.'}), 404
+    from models import DocumentChunk
+    DocumentChunk.query.filter_by(document_id=doc.id).delete()
+    fpath = os.path.join(current_app.config['UPLOAD_FOLDER'], doc.filename)
+    if os.path.exists(fpath):
+        try:
+            os.remove(fpath)
+        except Exception:
+            pass
+    db.session.delete(doc)
+    db.session.commit()
+    return jsonify({'success': True})
+
+def _prepare_web_search_query(user_message):
+    """Normalizes typos/CS acronyms and sharpens uploaded-doc/project/career queries for clean web results."""
+    q = user_message.strip()
+    ql = q.lower()
+    if any(k in ql for k in ('project topic', 'project topics', 'project idea', 'project ideas', 'mini project', 'final year project')) and 'bca' in ql:
+        return 'best BCA computer science AI final year project ideas topics 2026'
+    q_norm = re.sub(r'\bwht\b', 'what', q, flags=re.IGNORECASE)
+    q_norm = re.sub(r'\babt\b', 'about', q_norm, flags=re.IGNORECASE)
+    # Remove document-reference filler when falling back to web search from an uploaded-doc query
+    q_norm = re.sub(
+        r'\b(?:from|in|of|using)\s+(?:my|the|this|attached|uploaded)?\s*(?:pdf|document|doc|file|notes|uploaded notes)\b',
+        ' ',
+        q_norm,
+        flags=re.IGNORECASE,
+    )
+    q_norm = re.sub(r'^(?:explain|define|describe|tell me about)\s+', '', q_norm, flags=re.IGNORECASE)
+    q_norm = re.sub(r'\band\s+(?:also\s+)?add\b', ' ', q_norm, flags=re.IGNORECASE)
+    # Expand common CS/AI acronyms for accurate technical web search
+    acronyms = [
+        (r'\brag\b', 'RAG Retrieval Augmented Generation'),
+        (r'\bllm\b', 'LLM Large Language Model'),
+        (r'\bcnn\b', 'Convolutional Neural Network CNN'),
+        (r'\bann\b', 'Artificial Neural Network ANN'),
+        (r'\brnn\b', 'Recurrent Neural Network RNN'),
+        (r'\bgan\b', 'Generative Adversarial Network GAN'),
+        (r'\bnlp\b', 'Natural Language Processing NLP'),
+        (r'\bdbms\b', 'DBMS Database Management System'),
+        (r'\boops?\b', 'OOP Object Oriented Programming'),
+    ]
+    for pat, repl in acronyms:
+        q_norm = re.sub(pat, repl, q_norm, flags=re.IGNORECASE)
+    q_norm = re.sub(r'\s+', ' ', q_norm).strip(' ,.-?')
+    return q_norm or q
+
+def _is_open_ended_suggestion_query(user_message):
+    """Detects open-ended recommendation, project idea, roadmap, or brainstorming queries."""
+    ql = user_message.lower()
+    triggers = (
+        'suggest', 'suggestion', 'suggestions', 'idea', 'ideas',
+        'project topic', 'project topics', 'mini project', 'final year project',
+        'recommend', 'trending', 'roadmap', 'career option', 'career options',
+        'interview question', 'brainstorm'
+    )
+    return any(t in ql for t in triggers)
+
+def _is_unverified_college_query(user_message):
+    """Checks if query specifically asks about unverified college-only logistics (fees, deadlines, admissions open)."""
+    ql = user_message.lower()
+    college_terms = ('ncsc', 'narmada college', 'bharuch', 'vnsgu', 'gcas', 'college office')
+    restricted_topics = ('admission open', 'admissions open', 'apply now', 'last date', 'deadline', 'fee structure', 'fees', 'hostel fee', 'scholarship amount')
+    return any(t in ql for t in restricted_topics) or (any(c in ql for c in college_terms) and any(k in ql for k in ('fee', 'date', 'deadline', 'open', 'warden', 'hostel')))
+
+def _is_syllabus_outline_only(user_message, sources):
+    """Returns True if local matches only come from syllabus topic outlines while user asks a conceptual question."""
+    if not sources:
+        return False
+    ql = user_message.lower()
+    syllabus_intent = any(w in ql for w in ('syllabus', 'sem ', 'sem-', 'semester', 'subject', 'subjects', 'credit', 'credits', 'ncsc', 'vnsgu', 'college', 'faculty', 'exam'))
+    if syllabus_intent:
+        return False
+    return all('syllabus' in (s.get('name', '') or '').lower() for s in sources)
+
+def _handle_casual_conversation(user_message):
+    """Handles normal greetings, small talk, thanks, and identity questions naturally."""
+    cleaned = re.sub(r'[^\w\s]', '', user_message.lower()).strip()
+    cleaned = re.sub(r'\s+', ' ', cleaned)
+    if not cleaned:
+        return None
+
+    greetings = {'hi', 'hii', 'hiii', 'hello', 'helo', 'hey', 'heyy', 'hola', 'namaste',
+                 'good morning', 'good afternoon', 'good evening', 'gm', 'ge'}
+    wellbeing = {'how are you', 'how r u', 'hru', 'kaise ho', 'kya haal', 'whats up', 'wassup', 'sup'}
+    thanks = {'thanks', 'thank you', 'thank u', 'thx', 'ty', 'shukriya', 'dhanyawad', 'thankyou'}
+    acks = {'ok', 'okay', 'oky', 'okk', 'fine', 'cool', 'nice', 'great', 'good', 'awesome', 'got it', 'understood'}
+    farewells = {'bye', 'byee', 'goodbye', 'good bye', 'see you', 'cya', 'good night', 'gn'}
+    identity = {'who are you', 'what is your name', 'what can you do', 'help', 'help me'}
+
+    # Allow short prefix greetings like "hi there", "hello sir", "hey assistant"
+    words = cleaned.split()
+    is_short_greeting = len(words) <= 3 and words[0] in {'hi', 'hii', 'hiii', 'hello', 'hey', 'namaste'} and not any(
+        k in cleaned for k in ('bca', 'sem', 'syllabus', 'rag', 'ai', 'ml', 'python', 'java', 'what', 'explain', 'define')
+    )
+
+    if cleaned in greetings or is_short_greeting:
+        return (
+            "Hello! 👋 I am the **Student BCA Assistant**.\n\n"
+            "How can I help you today? You can ask me about:\n\n"
+            "- **BCA Syllabus & Subjects** (Semesters 1 to 6 under VNSGU)\n"
+            "- **Course Notes & Assignments** (AI, ML, Python, Java, DBMS, Web Development, Cyber Security)\n"
+            "- **Academic Concepts & Exam Answers** (definitions, comparisons in tables, 5/10-mark answers)\n"
+            "- **General Computer Science Topics** (powered by RAG + Web Search)"
+        )
+    if cleaned in wellbeing:
+        return (
+            "I'm doing great, thank you for asking! 😊\n\n"
+            "I'm ready to help you with your BCA studies, syllabus questions, assignments, or technical concepts. What would you like to learn today?"
+        )
+    if cleaned in thanks:
+        return "You're welcome! 😊 Feel free to ask anytime if you have more questions about your BCA subjects, syllabus, or assignments."
+    if cleaned in acks:
+        return "Great! Let me know whenever you'd like to ask your next question."
+    if cleaned in farewells:
+        return "Goodbye! 👋 Best of luck with your BCA studies at NCSC. Come back anytime you need help!"
+    if cleaned in identity:
+        return (
+            "### About Me\n\n"
+            "I am the **Student BCA Assistant**, built using **Retrieval-Augmented Generation (RAG)** for Narmada College of Science & Commerce, Bharuch.\n\n"
+            "- **Document-Grounded Answers:** I search your uploaded semester syllabi, notes, and assignments first.\n"
+            "- **Web Search Citations:** For broader technical or AI topics, I look up verified web references.\n"
+            "- **Exam-Ready Format:** Ask for definitions, comparison tables, short notes, or 5/10-mark answers!"
+        )
+    return None
+
+@ai_bp.route('/auth/register', methods=['POST'])
+def student_register():
+    """Registers a new student email account so their chat history persists strictly per account."""
+    data = request.get_json() or {}
+    email = (data.get('student_email') or data.get('email') or '').strip().lower()
+    name = (data.get('name') or '').strip()
+    password = data.get('student_password') or data.get('password') or ''
+
+    if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
+        return jsonify({'error': 'Please enter a valid email address.'}), 400
+    if len(password) < 4:
+        return jsonify({'error': 'Password must be at least 4 characters.'}), 400
+    if StudentUser.query.filter_by(email=email).first():
+        return jsonify({'error': 'This email is already registered. Please sign in instead.'}), 400
+
+    if not name:
+        name = email.split('@')[0].replace('.', ' ').title()
+
+    student = StudentUser(email=email, name=name)
+    student.set_password(password)
+    db.session.add(student)
+    db.session.commit()
+
+    session.pop('conversation_id', None)
+    session['student_id'] = student.id
+    session['student_email'] = student.email
+    session['student_name'] = student.name
+    session['chat_session_id'] = str(uuid.uuid4())
+    return jsonify({'success': True, 'email': student.email, 'name': student.name})
+
+@ai_bp.route('/auth/login', methods=['POST'])
+def student_login():
+    """Authenticates a student via email & password and loads only their saved conversations."""
+    data = request.get_json() or {}
+    email = (data.get('student_email') or data.get('email') or '').strip().lower()
+    password = data.get('student_password') or data.get('password') or ''
+
+    student = StudentUser.query.filter_by(email=email).first()
+    if not student or not student.check_password(password):
+        return jsonify({'error': 'Invalid email or password.'}), 401
+
+    session.pop('conversation_id', None)
+    session['student_id'] = student.id
+    session['student_email'] = student.email
+    session['student_name'] = student.name
+    session['chat_session_id'] = str(uuid.uuid4())
+    return jsonify({'success': True, 'email': student.email, 'name': student.name})
+
+@ai_bp.route('/auth/logout', methods=['POST'])
+def student_logout():
+    """Logs out the student and clears session pointers so previous chats are hidden."""
+    session.pop('student_id', None)
+    session.pop('student_email', None)
+    session.pop('student_name', None)
+    session.pop('conversation_id', None)
+    session['chat_session_id'] = str(uuid.uuid4())
+    return jsonify({'success': True})
+
+@ai_bp.route('/conversations/new', methods=['POST'])
+def new_conversation():
+    """Starts a fresh conversation thread while keeping previous chats saved in sidebar."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Please sign in with your email first.', 'auth_required': True}), 401
+    session.pop('conversation_id', None)
+    return jsonify({'success': True})
+
+@ai_bp.route('/conversations/<int:conv_id>', methods=['DELETE'])
+def delete_conversation(conv_id):
+    """Deletes a specific saved conversation belonging strictly to the signed-in student."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+    conv = ChatConversation.query.filter_by(id=conv_id, student_id=student.id).first()
+    if not conv:
+        return jsonify({'error': 'Conversation not found.'}), 404
+    ChatHistory.query.filter_by(conversation_id=conv.id, student_id=student.id).delete()
+    db.session.delete(conv)
+    db.session.commit()
+    if session.get('conversation_id') == conv_id:
+        session.pop('conversation_id', None)
+    return jsonify({'success': True})
+
+@ai_bp.route('/chat', methods=['POST'])
+def chat():
+    try:
+        student = _get_current_student()
+        if not student:
+            return jsonify({'error': 'Please sign in with your email to chat.', 'auth_required': True}), 401
+
+        from ai.grok_client import get_grok_response, rewrite_followup_query
+        from ai.rag import retrieve_context_with_meta, extract_subject_intent, extract_syllabus_topics_for_subject
+        from ai.query_router import route_query
+        from ai.college_info import retrieve_college_portal_facts
+        from ai.web_search import search_web_knowledge, search_wikipedia
+        from ai.smart_formatter import format_structured_rag_response, _extract_comparison_targets
+
+        if 'chat_session_id' not in session:
+            session['chat_session_id'] = str(uuid.uuid4())
+
+        data = request.get_json() or {}
+        user_message = data.get('message', '').strip()
+
+        if not user_message:
+            return jsonify({'error': 'Empty message'}), 400
+
+        req_conv_id = data.get('conversation_id') or session.get('conversation_id')
+        conv = ChatConversation.query.filter_by(id=req_conv_id, student_id=student.id).first() if req_conv_id else None
+        if not conv:
+            conv_title = (user_message[:52] + '...') if len(user_message) > 52 else user_message
+            conv = ChatConversation(student_id=student.id, session_id=session['chat_session_id'], title=conv_title)
+            db.session.add(conv)
+            db.session.commit()
+            session['conversation_id'] = conv.id
+        else:
+            conv.updated_at = datetime.utcnow()
+            conv_title = conv.title
+        conv_id = conv.id
+
+        # Save user message to history
+        user_msg = ChatHistory(
+            session_id=session['chat_session_id'],
+            student_id=student.id,
+            conversation_id=conv_id,
+            role='user',
+            content=user_message,
+            created_at=datetime.utcnow()
+        )
+        db.session.add(user_msg)
+        db.session.commit()
+
+        # 1. Handle casual greetings / thanks / farewells immediately without RAG or LLM API
+        casual_reply = _handle_casual_conversation(user_message)
+        if casual_reply:
+            assistant_msg = ChatHistory(
+                session_id=session['chat_session_id'],
+                student_id=student.id,
+                conversation_id=conv_id,
+                role='assistant',
+                content=casual_reply,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(assistant_msg)
+            db.session.commit()
+            return jsonify({
+                'response': casual_reply,
+                'sources': [],
+                'message_id': assistant_msg.id,
+                'conversation_id': conv_id,
+                'conversation_title': conv_title,
+                'wants_pdf': False,
+            })
+
+        # Load recent conversation history for context & follow-up resolution
+        recent_rows = ChatHistory.query.filter(
+            ChatHistory.conversation_id == conv_id,
+            ChatHistory.student_id == student.id,
+            ChatHistory.id != user_msg.id
+        ).order_by(ChatHistory.created_at.desc(), ChatHistory.id.desc()).limit(10).all()
+        recent_rows.reverse()
+        messages = [{'role': h.role, 'content': h.content} for h in recent_rows]
+
+        # Collect active user-uploaded documents attached to this conversation (or explicitly passed)
+        req_doc_ids = data.get('doc_ids') or []
+        conv_docs = Document.query.filter_by(
+            student_id=student.id,
+            conversation_id=conv_id,
+            status='processed'
+        ).all()
+        active_doc_ids = list({d.id for d in conv_docs} | {int(did) for did in req_doc_ids if str(did).isdigit()})
+
+        # 2. Resolve follow-up pronouns ("this", "that", "it", "What about Maharashtra?")
+        resolved_query, was_rewritten = rewrite_followup_query(user_message, messages)
+
+        # 3. Intelligent Query Routing
+        routing = route_query(resolved_query, conversation_history=messages, active_uploaded_doc_ids=active_doc_ids)
+        route = routing['route']
+        format_info = routing['format_info']
+        # Preserve transformation follow-up flags ("make it shorter", "in 2 lines") from original message
+        from ai.query_router import detect_response_format
+        orig_fmt = detect_response_format(user_message)
+        if orig_fmt.get('is_transform_followup') or orig_fmt.get('is_two_lines'):
+            format_info['target_length'] = orig_fmt['target_length']
+            format_info['is_transform_followup'] = orig_fmt['is_transform_followup']
+            format_info['is_two_lines'] = orig_fmt['is_two_lines']
+        if orig_fmt.get('wants_pdf'):
+            format_info['wants_pdf'] = True
+        target_page = routing['target_page']
+        intent = extract_subject_intent(resolved_query)
+        notes_mode = (intent['is_notes_request'] or format_info.get('is_notes', False)) and not format_info.get('is_two_lines') and not format_info.get('is_transform_followup')
+
+        # 3A. Clarification required (e.g., "Who is the CM?" with no state, or "Explain this PDF" with no file)
+        if route == 'clarify':
+            clarify_txt = routing['clarification_message']
+            assistant_msg = ChatHistory(
+                session_id=session['chat_session_id'],
+                student_id=student.id,
+                conversation_id=conv_id,
+                role='assistant',
+                content=clarify_txt,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(assistant_msg)
+            db.session.commit()
+            return jsonify({
+                'response': clarify_txt,
+                'sources': [],
+                'message_id': assistant_msg.id,
+                'conversation_id': conv_id,
+                'conversation_title': conv_title,
+                'wants_pdf': False,
+            })
+
+        doc_context = ""
+        doc_sources = []
+        doc_relevance = "none"
+        web_context = ""
+        web_citations = []
+        portal_context = ""
+        portal_sources = []
+        syllabus_outline = ""
+        syllabus_match = None
+
+        # 3B. Route: User-Uploaded Documents (1st Priority, with Web Search Fallback if missing/partial)
+        if route == 'uploaded_doc':
+            doc_context, doc_sources, doc_relevance = retrieve_context_with_meta(
+                resolved_query,
+                top_k=10 if notes_mode else 7,
+                doc_ids=active_doc_ids,
+                target_page=target_page,
+            )
+            # If uploaded document only partially covers or does not contain the answer, supplement with Web Search
+            needs_web_fill = (doc_relevance in ('none', 'partial')) or any(
+                k in resolved_query.lower() for k in ('including ', 'and also ', 'missing', 'additional')
+            )
+            if needs_web_fill and target_page is None:
+                try:
+                    m_inc = re.search(r"\b(?:including|and also|missing)\s+(.+)$", resolved_query, flags=re.IGNORECASE)
+                    if doc_context and m_inc:
+                        missing_part = m_inc.group(1).strip()
+                        base_part = re.sub(
+                            r"\b(?:explain|define|describe|from|my|the|uploaded|attached|notes|pdf|document|file)\b",
+                            "",
+                            resolved_query[:m_inc.start()],
+                            flags=re.IGNORECASE,
+                        ).strip(" ,.-")
+                        ws_q = f"{base_part} {missing_part}".strip() if base_part else missing_part
+                    else:
+                        ws_q = _prepare_web_search_query(resolved_query)
+                    web_context, web_citations = search_web_knowledge(
+                        ws_q,
+                        max_results=4,
+                        deep_fetch=True,
+                    )
+                    if doc_context and web_context:
+                        doc_relevance = 'partial'
+                except Exception as e:
+                    print("Uploaded-doc web fallback warning:", e)
+
+        # 3C. Route: NCSC College Knowledge Base (Portal Facts + Syllabus-First Topic Routing + College RAG)
+        elif route in ('college_rag', 'hybrid_college_web'):
+            portal_context, portal_sources = retrieve_college_portal_facts(resolved_query)
+            # If user is asking about a curriculum topic rather than portal logistics or syllabus list, try syllabus-first matching
+            if not portal_sources and not intent.get('is_syllabus_request'):
+                try:
+                    from ai.syllabus_rag import match_syllabus_topic, retrieve_subject_notes
+                    syllabus_match = match_syllabus_topic(resolved_query)
+                    if syllabus_match:
+                        route = 'syllabus_rag'
+                        doc_context, doc_sources, doc_relevance = retrieve_subject_notes(
+                            resolved_query, syllabus_match, top_k=8 if format_info.get('is_detailed') else 6
+                        )
+                        if not doc_context:
+                            web_context, web_citations = search_web_knowledge(
+                                _prepare_web_search_query(resolved_query), max_results=4, deep_fetch=True
+                            )
+                except Exception as sym_err:
+                    print("Syllabus matching fallback warning:", sym_err)
+
+            if route != 'syllabus_rag':
+                if notes_mode:
+                    doc_context, doc_sources, doc_relevance = retrieve_context_with_meta(
+                        resolved_query, top_k=10, exclude_syllabus=True
+                    )
+                    if not doc_context:
+                        syllabus_outline = extract_syllabus_topics_for_subject(resolved_query, intent=intent)
+                else:
+                    doc_context, doc_sources, doc_relevance = retrieve_context_with_meta(
+                        resolved_query, top_k=8 if format_info.get('is_detailed') else 6
+                    )
+
+                only_syllabus = _is_syllabus_outline_only(resolved_query, doc_sources)
+                if (route == 'hybrid_college_web' or (notes_mode and not doc_context) or only_syllabus) and not _is_unverified_college_query(resolved_query):
+                    try:
+                        sq = (
+                            f"{' '.join(intent['resolved_subjects'])} computer science study notes"
+                            if (notes_mode and intent.get('resolved_subjects'))
+                            else _prepare_web_search_query(resolved_query)
+                        )
+                        web_context, web_citations = search_web_knowledge(sq, max_results=4, deep_fetch=True)
+                    except Exception as e:
+                        print("College hybrid web fallback warning:", e)
+
+        # 3D. Route: Live Web Search (Current affairs, PM/CM, weather, latest AI news, project ideas)
+        elif route == 'web_search':
+            try:
+                web_context, web_citations = search_web_knowledge(
+                    _prepare_web_search_query(resolved_query),
+                    max_results=5,
+                    deep_fetch=True,
+                )
+            except Exception as e:
+                print("Live web search warning:", e)
+
+        # 3E. Route: Syllabus-First Check for Academic/General Queries, else General AI Knowledge
+        elif route == 'general_ai':
+            try:
+                from ai.syllabus_rag import match_syllabus_topic, retrieve_subject_notes
+                syllabus_match = match_syllabus_topic(resolved_query)
+                if syllabus_match:
+                    route = 'syllabus_rag'
+                    doc_context, doc_sources, doc_relevance = retrieve_subject_notes(
+                        resolved_query, syllabus_match, top_k=8 if format_info.get('is_detailed') else 6
+                    )
+                    if not doc_context:
+                        web_context, web_citations = search_web_knowledge(
+                            _prepare_web_search_query(resolved_query), max_results=4, deep_fetch=True
+                        )
+            except Exception as sym_err:
+                print("Syllabus matching note:", sym_err)
+
+        # Assemble clean context for Grok LLM
+        combined_context = ""
+        if route == 'syllabus_rag' and syllabus_match:
+            cc = f" ({syllabus_match['course_code']})" if syllabus_match.get('course_code') else ""
+            un = f"Unit {syllabus_match['unit_number']}: {syllabus_match['unit_title']}" if syllabus_match.get('unit_number') else syllabus_match.get('unit_title', '')
+            combined_context += (
+                f"MATCHED BCA SYLLABUS:\n"
+                f"Semester: {syllabus_match['semester']}\n"
+                f"Subject: {syllabus_match['subject']}{cc}\n"
+                f"Unit: {un}\n"
+                f"Syllabus Topics: {syllabus_match['topics_text'][:700]}\n\n"
+            )
+            if doc_context:
+                combined_context += f"RETRIEVED SEMESTER & SUBJECT NOTES:\n{doc_context}\n\n"
+            elif web_context:
+                combined_context += f"WEB SEARCH VERIFIED INFORMATION (COLLEGE NOTES MISSING):\n{web_context}\n\n"
+        elif route == 'uploaded_doc':
+            if doc_context:
+                combined_context += f"UPLOADED DOCUMENT EXCERPTS:\n{doc_context}\n\n"
+            if web_context:
+                combined_context += f"ADDITIONAL INFORMATION (WEB RESEARCH):\n{web_context}\n\n"
+        elif route in ('college_rag', 'hybrid_college_web'):
+            if portal_context:
+                combined_context += f"VERIFIED COLLEGE PORTAL DATA:\n{portal_context}\n\n"
+            if doc_context:
+                combined_context += f"RETRIEVED COLLEGE DOCUMENTS:\n{doc_context}\n\n"
+            if syllabus_outline:
+                combined_context += f"SYLLABUS TOPIC GUIDE (EXPAND INTO CLEAR NOTES):\n{syllabus_outline[:1400]}\n\n"
+            if web_context:
+                combined_context += f"WEB SEARCH REFERENCES:\n{web_context}\n\n"
+        elif route == 'web_search':
+            if web_context:
+                combined_context += f"WEB SEARCH VERIFIED INFORMATION:\n{web_context}\n\n"
+
+        # Combine verified sources cleanly (portal + docs + web citations)
+        all_sources = list(portal_sources) + list(doc_sources)
+        if web_citations and (
+            route in ('web_search', 'hybrid_college_web')
+            or (route == 'syllabus_rag' and not doc_sources)
+            or (route == 'uploaded_doc' and doc_relevance in ('partial', 'none'))
+            or (notes_mode and not doc_sources)
+        ):
+            for cit in web_citations:
+                all_sources.append({
+                    'name': cit.get('title', 'Web Reference'),
+                    'source': cit.get('source', 'Web Search'),
+                    'url': cit.get('url', ''),
+                    'score': 0.85,
+                })
+
+        # Special guard: if web_search route failed to fetch any live info, don't let LLM guess current facts
+        if route == 'web_search' and not web_context:
+            no_web_msg = (
+                "I could not verify live information from web search right now due to a temporary search/network issue.\n\n"
+                "Please check your internet connection and try again, or rephrase your query with more specific terms."
+            )
+            assistant_msg = ChatHistory(
+                session_id=session['chat_session_id'],
+                student_id=student.id,
+                conversation_id=conv_id,
+                role='assistant',
+                content=no_web_msg,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(assistant_msg)
+            db.session.commit()
+            return jsonify({
+                'response': no_web_msg,
+                'sources': [],
+                'message_id': assistant_msg.id,
+                'conversation_id': conv_id,
+                'conversation_title': conv_title,
+                'wants_pdf': format_info.get('wants_pdf', False),
+            })
+
+        # Special guard: if college_rag has NO verified portal/doc data at all
+        if route == 'college_rag' and not combined_context.strip():
+            no_college_msg = (
+                "I do not have verified information on this specific college detail in the NCSC knowledge base or portal records.\n\n"
+                "Please upload the relevant official document in the Knowledge Base or verify directly with the "
+                "**NCSC BCA Department office at Zadeshwar Road, Bharuch** (https://new.narmadacollege.ac.in/)."
+            )
+            assistant_msg = ChatHistory(
+                session_id=session['chat_session_id'],
+                student_id=student.id,
+                conversation_id=conv_id,
+                role='assistant',
+                content=no_college_msg,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(assistant_msg)
+            db.session.commit()
+            return jsonify({
+                'response': no_college_msg,
+                'sources': [],
+                'message_id': assistant_msg.id,
+                'conversation_id': conv_id,
+                'conversation_title': conv_title,
+                'wants_pdf': False,
+            })
+
+        # 4. Call xAI Grok LLM
+        response, error = get_grok_response(
+            user_message,
+            combined_context,
+            messages,
+            resolved_query=resolved_query if was_rewritten else None,
+            notes_mode=notes_mode,
+            resolved_subjects=intent.get('resolved_subjects'),
+            route=route,
+            doc_relevance=doc_relevance,
+            format_info=format_info,
+            syllabus_meta=syllabus_match,
+        )
+
+        # 5. Structured Fallback if Grok API is unavailable / uncredited
+        if error or not response:
+            fallback_ctx = combined_context
+            if route == 'general_ai' and not fallback_ctx:
+                try:
+                    if format_info.get('is_comparison'):
+                        left, right = _extract_comparison_targets(resolved_query)
+                        if left and right:
+                            lt, lc, _ = search_wikipedia(left, max_sections=3)
+                            rt, rc, _ = search_wikipedia(right, max_sections=3)
+                            fallback_ctx = f"LEFT_TOPIC:\n{lt}\n\nRIGHT_TOPIC:\n{rt}"
+                            for c in (lc, rc):
+                                if c and c.get('url'):
+                                    web_citations.append(c)
+                                    all_sources.append({
+                                        'name': c['title'],
+                                        'source': c['source'],
+                                        'url': c['url'],
+                                        'score': 0.85,
+                                    })
+                    if not fallback_ctx:
+                        wt, wc, _ = search_wikipedia(resolved_query, max_sections=6 if format_info.get('is_detailed') else 4)
+                        if wt:
+                            fallback_ctx = wt
+                            if wc and wc.get('url'):
+                                web_citations.append(wc)
+                                all_sources.append({
+                                    'name': wc['title'],
+                                    'source': wc['source'],
+                                    'url': wc['url'],
+                                    'score': 0.85,
+                                })
+                except Exception as fe:
+                    print("General AI Wikipedia fallback warning:", fe)
+
+            if fallback_ctx or portal_context or doc_context or web_context or syllabus_outline:
+                if route == 'uploaded_doc' and doc_relevance == 'none' and web_context:
+                    # Clearly disclose missing answer in uploaded document + verified web research
+                    web_formatted = format_structured_rag_response(
+                        resolved_query,
+                        web_context,
+                        web_citations,
+                        route='web_search' if routing['is_time_sensitive'] else 'general_ai',
+                        web_context=web_context,
+                        format_info=format_info,
+                        web_citations=web_citations,
+                    )
+                    doc_names = ", ".join(d.original_name for d in conv_docs) or "your uploaded document"
+                    synthesized_text = (
+                        f"### Notice on Uploaded Document ({doc_names})\n"
+                        "The uploaded document does not contain a direct answer to this question.\n\n"
+                        "### Verified Information from Web Search\n"
+                        + re.sub(r"^##\s+[^\n]+\n+", "", web_formatted)
+                    )
+                else:
+                    synthesized_text = format_structured_rag_response(
+                        resolved_query,
+                        portal_context or fallback_ctx or doc_context or web_context or syllabus_outline,
+                        all_sources,
+                        route=route,
+                        doc_context=doc_context,
+                        web_context=web_context,
+                        doc_relevance=doc_relevance,
+                        format_info=format_info,
+                        web_citations=web_citations,
+                        syllabus_meta=syllabus_match,
+                    )
+
+                assistant_msg = ChatHistory(
+                    session_id=session['chat_session_id'],
+                    student_id=student.id,
+                    conversation_id=conv_id,
+                    role='assistant',
+                    content=synthesized_text,
+                    sources_json=json.dumps(all_sources),
+                    created_at=datetime.utcnow()
+                )
+                db.session.add(assistant_msg)
+                db.session.commit()
+                return jsonify({
+                    'response': synthesized_text,
+                    'sources': all_sources,
+                    'message_id': assistant_msg.id,
+                    'conversation_id': conv_id,
+                    'conversation_title': conv_title,
+                    'wants_pdf': format_info.get('wants_pdf', False),
+                })
+            else:
+                no_info_msg = (
+                    "I could not find verified information for this query right now. "
+                    "Please check your network/API configuration or try rephrasing your question."
+                )
+                assistant_msg = ChatHistory(
+                    session_id=session['chat_session_id'],
+                    student_id=student.id,
+                    conversation_id=conv_id,
+                    role='assistant',
+                    content=no_info_msg,
+                    created_at=datetime.utcnow()
+                )
+                db.session.add(assistant_msg)
+                db.session.commit()
+                return jsonify({
+                    'response': no_info_msg,
+                    'sources': [],
+                    'message_id': assistant_msg.id,
+                    'conversation_id': conv_id,
+                    'conversation_title': conv_title,
+                    'wants_pdf': False,
+                })
+
+        # Save Grok response to history
+        assistant_msg = ChatHistory(
+            session_id=session['chat_session_id'],
+            student_id=student.id,
+            conversation_id=conv_id,
+            role='assistant',
+            content=response,
+            sources_json=json.dumps(all_sources),
+            created_at=datetime.utcnow()
+        )
+        db.session.add(assistant_msg)
+        db.session.commit()
+
+        return jsonify({
+            'response': response,
+            'sources': all_sources,
+            'message_id': assistant_msg.id,
+            'conversation_id': conv_id,
+            'conversation_title': conv_title,
+            'wants_pdf': format_info.get('wants_pdf', False),
+        })
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+def _resolve_export_payload(student):
+    """Shared helper to safely load assistant message content, title & sources for PDF/TXT export."""
+    data = request.get_json() or {}
+    msg_id = data.get('message_id')
+    markdown_text = ''
+    sources = []
+    title = (data.get('title') or '').strip()
+
+    if msg_id:
+        msg = ChatHistory.query.filter_by(id=msg_id, student_id=student.id, role='assistant').first()
+        if not msg:
+            return None, None, None, (jsonify({'error': 'Message not found.'}), 404)
+        markdown_text = msg.content
+        if msg.sources_json:
+            try:
+                sources = json.loads(msg.sources_json)
+            except Exception:
+                sources = []
+    else:
+        markdown_text = (data.get('content') or '').strip()
+        sources = data.get('sources') or []
+
+    if not markdown_text:
+        return None, None, None, (jsonify({'error': 'No notes content available to export.'}), 400)
+
+    return markdown_text, title, sources, None
+
+
+@ai_bp.route('/download-pdf', methods=['POST'])
+def download_notes_pdf():
+    """Exports any assistant answer / generated study notes as a formatted A4 PDF."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+
+    markdown_text, title, sources, err_resp = _resolve_export_payload(student)
+    if err_resp:
+        return err_resp
+
+    from ai.pdf_exporter import generate_notes_pdf
+    pdf_buf, filename = generate_notes_pdf(markdown_text, title=title or None, sources=sources)
+    return send_file(
+        pdf_buf,
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=filename
+    )
+
+
+@ai_bp.route('/download-txt', methods=['POST'])
+def download_notes_txt():
+    """Exports any assistant answer / generated study notes as a clean plain-text (.txt) file."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+
+    markdown_text, title, sources, err_resp = _resolve_export_payload(student)
+    if err_resp:
+        return err_resp
+
+    from ai.pdf_exporter import generate_notes_txt
+    txt_buf, filename = generate_notes_txt(markdown_text, title=title or None, sources=sources)
+    return send_file(
+        txt_buf,
+        mimetype='text/plain; charset=utf-8',
+        as_attachment=True,
+        download_name=filename
+    )
+
+@ai_bp.route('/feedback', methods=['POST'])
+def submit_feedback():
+    """Stores student thumbs-up / thumbs-down feedback on an assistant answer."""
+    try:
+        student = _get_current_student()
+        if not student:
+            return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+        if 'chat_session_id' not in session:
+            session['chat_session_id'] = str(uuid.uuid4())
+        data = request.get_json() or {}
+        rating = data.get('rating', '').strip().lower()
+        msg_id = data.get('message_id')
+        if rating not in ('up', 'down'):
+            return jsonify({'error': 'Invalid feedback rating'}), 400
+
+        fb = ChatFeedback.query.filter_by(
+            session_id=session['chat_session_id'],
+            message_id=msg_id
+        ).first() if msg_id else None
+
+        if fb:
+            fb.rating = rating
+        else:
+            fb = ChatFeedback(
+                session_id=session['chat_session_id'],
+                message_id=msg_id,
+                rating=rating,
+                created_at=datetime.utcnow()
+            )
+            db.session.add(fb)
+        db.session.commit()
+        return jsonify({'success': True, 'rating': rating})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@ai_bp.route('/clear', methods=['POST'])
+def clear_chat():
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+    # Delete active conversation if selected, otherwise just reset to a fresh thread
+    conv_id = session.pop('conversation_id', None)
+    if conv_id:
+        conv = ChatConversation.query.filter_by(id=conv_id, student_id=student.id).first()
+        if conv:
+            ChatHistory.query.filter_by(conversation_id=conv.id, student_id=student.id).delete()
+            db.session.delete(conv)
+            db.session.commit()
+    return jsonify({'success': True})
+
+
+@ai_bp.route('/render-diagram', methods=['POST'])
+def render_diagram():
+    """Renders a Mermaid diagram to crisp inline SVG on the backend (used as local fallback)."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
+    data = request.get_json() or {}
+    code = (data.get('code') or '').strip()
+    if not code:
+        return jsonify({'error': 'Diagram code is empty.'}), 400
+    try:
+        from ai.diagram_renderer import render_mermaid_to_svg
+        svg = render_mermaid_to_svg(code)
+        if not svg:
+            return jsonify({'error': 'Could not parse diagram.'}), 422
+        return jsonify({'svg': svg})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
