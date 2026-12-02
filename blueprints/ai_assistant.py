@@ -909,10 +909,17 @@ def chat():
                     'wants_pdf': format_info.get('wants_pdf', False),
                 })
             else:
-                no_info_msg = (
-                    "I could not find verified information for this query right now. "
-                    "Please check your network/API configuration or try rephrasing your question."
-                )
+                err_low = str(error or "").lower()
+                if "429" in err_low or "rate limit" in err_low or "tokens per day" in err_low:
+                    no_info_msg = (
+                        "The AI model has temporarily reached its daily/minute rate limit (429). "
+                        "Please wait a moment and try again, or ask a question with a document/syllabus topic attached."
+                    )
+                else:
+                    no_info_msg = (
+                        "I could not find verified information for this query right now. "
+                        "Please check your network/API configuration or try rephrasing your question."
+                    )
                 assistant_msg = ChatHistory(
                     session_id=session['chat_session_id'],
                     student_id=student.id,

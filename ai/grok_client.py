@@ -264,10 +264,12 @@ def get_grok_response(
             f"ACTIVE ROUTE: USER-UPLOADED DOCUMENTS (relevance={doc_relevance}). "
             "Base your explanation primarily on the uploaded document excerpts below. "
             "Preserve original terminology and cite document name + [Page N] where available. "
+            "If the user asks in Hinglish or shorthand (e.g., 'isma kya hai', 'ish doc ma kya hai', 'kiska form hai', 'what is this'), "
+            "they are asking about the contents of the uploaded document below — summarize and explain the document directly (never treat 'isma' or 'ish' as an acronym). "
             + (
-                "Because the uploaded document only partially covers the question, clearly divide your answer into "
+                "Because the uploaded document only partially covers the question and additional web research is provided, clearly divide your answer into "
                 "'### Based on Your Uploaded Document' and '### Additional Information (Web Research)' with links."
-                if doc_relevance == "partial"
+                if (doc_relevance == "partial" and "ADDITIONAL WEB RESEARCH" in (context or ""))
                 else (
                     "Because the uploaded document does not directly cover this topic, start with a clear notice under "
                     "'### Notice on Uploaded Document' explaining it is missing from the attached file, then provide a complete answer under "
@@ -347,26 +349,38 @@ def get_grok_response(
     messages.append({"role": "user", "content": user_message})
 
     max_out = 4096 if (notes_mode or (format_info and format_info.get("is_detailed"))) else 2500
+    base_url = str(current_app.config.get("XAI_API_BASE", "") or "")
+    candidate_models = [model]
+    if "groq.com" in base_url.lower():
+        for fb_model in ("openai/gpt-oss-20b", "qwen/qwen3.8-27b"):
+            if fb_model not in candidate_models:
+                candidate_models.append(fb_model)
+
     last_error_str = ""
-    for attempt in range(2):
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                max_tokens=max_out,
-                temperature=0.3,
-            )
-            content = (response.choices[0].message.content or "").strip()
-            if not content:
-                return None, "Empty response returned by AI model."
-            return content, None
-        except Exception as e:
-            last_error_str = str(e)
-            low = last_error_str.lower()
-            if ("rate_limit" in low or "429" in low or "tokens per minute" in low) and attempt == 0:
-                time.sleep(8)
-                continue
-            break
+    for m_idx, active_model in enumerate(candidate_models):
+        for attempt in range(2):
+            try:
+                response = client.chat.completions.create(
+                    model=active_model,
+                    messages=messages,
+                    max_tokens=max_out,
+                    temperature=0.3,
+                )
+                content = (response.choices[0].message.content or "").strip()
+                if not content:
+                    return None, "Empty response returned by AI model."
+                return content, None
+            except Exception as e:
+                last_error_str = str(e)
+                low = last_error_str.lower()
+                is_tpd = "tokens per day" in low or "tpd" in low
+                is_rate = "rate_limit" in low or "429" in low or "tokens per minute" in low
+                if is_rate and not is_tpd and attempt == 0:
+                    time.sleep(4)
+                    continue
+                if (is_rate or is_tpd or "decommissioned" in low or "not found" in low or "does not exist" in low or "404" in low) and m_idx < len(candidate_models) - 1:
+                    break  # Try next fallback model immediately
+                break
 
     error_str = last_error_str
     if "api_key" in error_str.lower() or "authentication" in error_str.lower() or "unauthorized" in error_str.lower():
