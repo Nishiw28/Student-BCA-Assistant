@@ -117,19 +117,18 @@ def index():
     return render_chat_desk()
 
 def _dedupe_chunks_text(chunks):
-    """Joins DocumentChunk rows while removing repeated 150-char overlap boundaries."""
+    """Joins DocumentChunk rows while removing repeated overlap boundaries."""
     from ai.rag import clean_extracted_text
     merged = []
     for ch in chunks:
-        part = clean_extracted_text(ch.content or "").strip()
+        part = re.sub(r'\s+', ' ', clean_extracted_text(ch.content or "")).strip()
         if not part:
             continue
         if merged:
             prev = merged[-1]
-            # Find longest suffix of prev matching prefix of part (up to 220 chars)
-            max_ov = min(len(prev), len(part), 220)
+            max_ov = min(len(prev), len(part), 800)
             ov_len = 0
-            for k in range(max_ov, 25, -1):
+            for k in range(max_ov, 18, -1):
                 if prev.endswith(part[:k]):
                     ov_len = k
                     break
@@ -137,6 +136,27 @@ def _dedupe_chunks_text(chunks):
         if part:
             merged.append(part)
     return "\n\n".join(merged)
+
+
+def _format_raw_doc_markdown(text_body):
+    """Structures squished assignment/code chunks into readable headings and Python code blocks."""
+    txt = text_body or ""
+    # Split 'Program to ...' / 'Gradio ...:' / 'Hugging face example:' into clear Markdown headings
+    txt = re.sub(r'(?<!\n)\s*(Program\s+to\s+[^.:\n]{4,80}[.:])', r'\n\n## \1\n\n```python\n', txt)
+    # Close any open code block before next heading or at end
+    parts = re.split(r'(\n\n## [^\n]+\n\n```python\n)', txt)
+    if len(parts) > 1:
+        rebuilt = [parts[0]]
+        for i in range(1, len(parts), 2):
+            hdr = parts[i]
+            body = parts[i + 1] if i + 1 < len(parts) else ""
+            # Add clean newlines before common Python statement starters
+            body = re.sub(r'\s+(%pip\s+|import\s+|from\s+[a-zA-Z0-9_.]+\s+import\s+|def\s+[a-zA-Z0-9_]+\s*\(|class\s+[A-Z]|#\s*---|#\s*Step\s+\d+|plt\.|st\.|model\.|iface\s*=|demo\s*=|if\s+st\.button|if\s+__name__)', r'\n\1', body)
+            rebuilt.append(hdr + body.strip() + "\n```\n")
+        txt = "\n".join(rebuilt)
+    # Clean up any accidental double fences
+    txt = re.sub(r'```\s*```python', '', txt)
+    return txt.strip()
 
 
 @ai_bp.route('/document/<int:doc_id>')
@@ -162,7 +182,7 @@ def view_document(doc_id):
     if request.args.get('download') == 'pdf':
         if not chunks and disk_folder and (doc.file_type or '').lower() == 'pdf':
             return send_from_directory(disk_folder, doc.filename, as_attachment=True, download_name=doc.original_name)
-        text_body = _dedupe_chunks_text(chunks) if chunks else "No extracted text available for this document."
+        text_body = _format_raw_doc_markdown(_dedupe_chunks_text(chunks)) if chunks else "No extracted text available for this document."
         from ai.pdf_exporter import generate_notes_pdf
         pdf_buf, pdf_name = generate_notes_pdf(text_body, title=doc.original_name)
         return send_file(pdf_buf, mimetype='application/pdf', as_attachment=True, download_name=pdf_name)
@@ -179,7 +199,7 @@ def view_document(doc_id):
     # 3. Clean, formatted HTML Reader View (for DOCX/PPTX/TXT or seeded PDFs not on ephemeral cloud disk)
     from markupsafe import escape as html_escape
     if chunks:
-        text_body = _dedupe_chunks_text(chunks)
+        text_body = _format_raw_doc_markdown(_dedupe_chunks_text(chunks))
         meta_bits = []
         if doc.semester:
             meta_bits.append(f"Semester {doc.semester}")
@@ -189,7 +209,7 @@ def view_document(doc_id):
             meta_bits.append(f"Unit {doc.unit}")
         meta_str = " | ".join(meta_bits) if meta_bits else "Knowledge Base Document"
 
-        # Format [Page N] / [Slide N] markers and paragraphs cleanly
+        # Format [Page N] / [Slide N] markers, headings, and code blocks cleanly
         formatted_blocks = []
         for para in text_body.split("\n\n"):
             p_str = para.strip()
@@ -201,7 +221,14 @@ def view_document(doc_id):
                 p_str = page_m.group(2).strip()
             if not p_str:
                 continue
-            if p_str.startswith("## "):
+            if p_str.startswith("```"):
+                code_inner = re.sub(r'^```[a-zA-Z0-9_-]*\s*', '', p_str)
+                code_inner = re.sub(r'\s*```$', '', code_inner)
+                formatted_blocks.append(
+                    f"<pre style='background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:10px;"
+                    f"overflow-x:auto;font-size:.86rem;line-height:1.55;margin:8px 0 14px;'><code>{html_escape(code_inner)}</code></pre>"
+                )
+            elif p_str.startswith("## "):
                 formatted_blocks.append(f"<h2>{html_escape(p_str[3:].strip())}</h2>")
             else:
                 formatted_blocks.append(f"<p>{html_escape(p_str).replace(chr(10), '<br>')}</p>")
