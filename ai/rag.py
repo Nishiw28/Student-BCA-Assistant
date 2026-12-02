@@ -710,7 +710,7 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
     """
     intent = extract_subject_intent(query)
     query_lower = (query or '').lower().strip()
-    raw_words = [re.sub(r'[^a-z0-9]', '', w) for w in query_lower.split()]
+    raw_words = [re.sub(r'[^a-z0-9.]', '', w).strip('.') for w in query_lower.split()]
     query_words = [w for w in raw_words if len(w) > 1 and w not in RAG_STOPWORDS]
 
     # For explicit uploaded-document summary / overview / page queries with few content keywords

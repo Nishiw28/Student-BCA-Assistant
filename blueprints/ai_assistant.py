@@ -597,9 +597,11 @@ def chat():
                 target_page=target_page,
             )
             # If uploaded document only partially covers or does not contain the answer, supplement with Web Search
-            needs_web_fill = (doc_relevance in ('none', 'partial')) or any(
-                k in resolved_query.lower() for k in ('including ', 'and also ', 'missing', 'additional')
-            )
+            is_section_ref_only = bool(re.search(r"\b\d+\.\d+\b", resolved_query))
+            needs_web_fill = (
+                (doc_relevance in ('none', 'partial'))
+                or any(k in resolved_query.lower() for k in ('including ', 'and also ', 'missing', 'additional'))
+            ) and not (doc_relevance == 'none' and is_section_ref_only)
             if needs_web_fill and target_page is None:
                 try:
                     m_inc = re.search(r"\b(?:including|and also|missing)\s+(.+)$", resolved_query, flags=re.IGNORECASE)
