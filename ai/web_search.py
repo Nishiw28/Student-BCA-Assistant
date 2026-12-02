@@ -10,6 +10,7 @@ Uses legitimate public endpoints:
 
 import html as html_lib
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -512,6 +513,32 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
 
     ql = clean_query.lower()
 
+    # 0. Optional Google SerpApi (if SERPAPI_API_KEY is configured in environment/.env)
+    serpapi_key = (os.environ.get("SERPAPI_API_KEY") or "").strip()
+    if serpapi_key:
+        try:
+            q_enc = urllib.parse.quote(clean_query)
+            s_url = f"https://serpapi.com/search.json?engine=google&q={q_enc}&hl=en&gl=in&api_key={urllib.parse.quote(serpapi_key)}"
+            s_req = urllib.request.Request(s_url, headers={"User-Agent": _USER_AGENT})
+            with urllib.request.urlopen(s_req, timeout=10) as resp:
+                s_data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            s_parts = []
+            s_cits = []
+            ab = s_data.get("answer_box") or {}
+            if ab.get("answer") or ab.get("snippet"):
+                s_parts.append(f"GOOGLE_ANSWER_BOX: {ab.get('title', '')} — {ab.get('answer') or ab.get('snippet')}")
+            for item in (s_data.get("organic_results") or [])[:max(max_results, 4)]:
+                t = (item.get("title") or "").strip()
+                sn = (item.get("snippet") or "").strip()
+                lk = (item.get("link") or "").strip()
+                if t and lk:
+                    s_parts.append(f"- **{t}** ({lk})\n  {sn}")
+                    s_cits.append({"name": t[:70], "title": t, "source": "Google (SerpApi)", "url": lk, "score": 0.95})
+            if s_parts:
+                return "[GOOGLE SEARCH RESULTS]\n" + "\n".join(s_parts), s_cits[:6]
+        except Exception as se:
+            print("SerpApi fallback warning:", se)
+
     # 1. Weather queries (never fall through to unrelated Wikipedia articles if weather fails)
     if any(w in ql for w in ("weather", "temperature", "forecast")):
         return search_weather(clean_query)
@@ -551,15 +578,16 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
 
     # If the user asked about PM of India / CM of a state and DDG didn't already name the current person,
     # also run a targeted news/entity check for the current officeholder.
-    if any(k in ql for k in ("prime minister", "pm of india", "pm india", "chief minister", "cm of")):
-        # Check current PM/CM via Google News RSS or entity search as fresh verification
-        news_ctx, news_cits = search_news_rss(clean_query, max_results=3)
+    # For "who is ..." / officeholder / titled person queries, also run Google News RSS
+    # so niche titles (e.g. "AI kid of India") aren't masked by generic Wikipedia pages
+    if re.search(r"\bwho\s+(?:is|was)\b", ql) or any(k in ql for k in ("prime minister", "pm of india", "pm india", "chief minister", "cm of")):
+        news_ctx, news_cits = search_news_rss(clean_query, max_results=4)
         if news_ctx:
-            snippets.append("RECENT_VERIFICATION:\n" + news_ctx)
-            for c in news_cits[:2]:
+            snippets.insert(0, "RECENT_WEB_ARTICLES:\n" + news_ctx)
+            for c in news_cits[:3]:
                 if c["url"] not in seen_urls:
                     seen_urls.add(c["url"])
-                    citations.append(c)
+                    citations.insert(0, c)
 
     # 4. Universal Google News RSS fallback if DDG Instant + Wikipedia returned nothing
     if not snippets:
