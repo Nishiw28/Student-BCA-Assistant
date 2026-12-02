@@ -826,6 +826,8 @@ def chat():
                     'chahiye', 'give', 'me', 'all', 'list', 'show', 'provide', 'bca', 'study', 'material',
                     'materials', '1st', '2nd', '3rd', '4th', '5th', '6th', '1', '2', '3', '4', '5', '6',
                     'please', 'pls', 'can', 'you', 'get', 'find', 'batao', 'bata',
+                    'hindi', 'english', 'gujarati', 'me', 'mein', 'explain', 'detail', 'detailed',
+                    'short', 'brief', 'summary', 'banao', 'banakar', 'likho', 'sath', 'saath', 'with',
                 }
                 q_tokens = [w for w in re.findall(r'[a-z0-9]+', ql_clean) if w not in sem_generic_words]
                 if not q_tokens:
@@ -1034,6 +1036,14 @@ def chat():
                 'conversation_title': conv_title,
                 'wants_pdf': format_info.get('wants_pdf', False),
             })
+
+        # Safety net: if a valid BCA Semester 1-6 was asked and retrieval returned empty, load Semester overview docs
+        if route == 'college_rag' and not combined_context.strip() and intent.get('sem_num'):
+            from ai.syllabus_rag import retrieve_all_semester_notes
+            sem_ctx, sem_srcs, _ = retrieve_all_semester_notes(intent['sem_num'], resolved_query, top_k=10)
+            if sem_ctx:
+                combined_context = f"RETRIEVED SEMESTER {intent['sem_num']} COLLEGE MATERIALS:\n{sem_ctx}"
+                all_sources = sem_srcs
 
         # Special guard: if college_rag has NO verified portal/doc data at all
         if route == 'college_rag' and not combined_context.strip():
