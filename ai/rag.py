@@ -691,9 +691,9 @@ RAG_STOPWORDS = {
     'main', 'point', 'points', 'key', 'important', 'content', 'contents', 'read', 'entire', 'whole',
     'india', 'indian', 'pm', 'cm', 'prime', 'minister', 'chief', 'president', 'current', 'latest', 'today', 'todays',
     'news', 'weather', 'gujarat', 'modi', 'narendra',
-    'yeh', 'ye', 'woh', 'wo', 'iska', 'iski', 'iske', 'uska', 'uski', 'uske', 'isme', 'likha', 'samjhao',
-    'ki', 'ke', 'ka', 'ko', 'se', 'seh', 'banakar', 'banao', 'bnakar', 'doh', 'do', 'dedo', 'extract',
-    'karke', 'karka', 'chahiye', 'mujhe', 'batao', 'agar', 'user', 'hai', 'kya',
+    'yeh', 'ye', 'woh', 'wo', 'iska', 'iski', 'iske', 'isko', 'uska', 'uski', 'uske', 'isme', 'ish', 'iss', 'likha', 'samjhao', 'samjha',
+    'ki', 'ke', 'ka', 'ko', 'se', 'seh', 'ma', 'me', 'mein', 'banakar', 'banao', 'bnakar', 'doh', 'do', 'dedo', 'extract',
+    'karke', 'karka', 'chahiye', 'mujhe', 'batao', 'btao', 'bata', 'agar', 'user', 'hai', 'haii', 'kya', 'kyaa', 'dekho', 'padho', 'karo', 'kro',
     'sem', 'semester', 'subject', 'subjects', 'paper', 'papers', 'code',
     'syllabus', 'syallbus', 'sylabbus', 'sylabus', 'dena', 'par', 'dono', 'text'
 }
@@ -719,8 +719,9 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
         'read the', 'what is in', 'what is inside', 'whats in', "what's in", 'main points', 'key points',
         'important points', 'important topics', 'important questions', 'make notes', 'prepare notes',
         'create notes', 'generate notes', 'notes from', 'overview of', 'about this', 'tell me about',
-        'analyze', 'analyse', 'isme kya', 'samjhao', 'explain the pdf', 'explain the doc',
-        'explain the document', 'explain attached', 'explain uploaded',
+        'analyze', 'analyse', 'isme kya', 'ish doc', 'iss doc', 'ma kya', 'me kya', 'kya hai',
+        'samjhao', 'explain the pdf', 'explain the doc', 'explain the document', 'explain attached',
+        'explain uploaded',
     )
     is_broad_doc_overview = bool(doc_ids) and (
         target_page is not None

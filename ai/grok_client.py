@@ -158,7 +158,7 @@ def rewrite_followup_query(user_message, conversation_history=None, has_uploaded
     """
     ql = (user_message or "").lower().strip()
     if has_uploaded_docs and re.search(
-        r"\b(?:this|it|that|file|pdf|doc|document|notes|attachment|summarize|summarise|read|main points|key points|isme)\b",
+        r"\b(?:this|it|that|ish|iss|ye|yeh|file|pdf|doc|document|notes|attachment|summarize|summarise|read|main points|key points|isme|kya)\b",
         ql,
     ):
         return user_message, False

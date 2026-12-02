@@ -43,7 +43,8 @@ UPLOADED_DOC_TRIGGERS = (
     "from my notes", "from my file", "from my pdf", "from my doc", "from this file",
     "from this pdf", "from this doc", "from this document", "summarize this", "summarise this",
     "explain this pdf", "explain this document", "explain this doc", "explain this", "read this",
-    "read it", "main points", "key points", "isme kya", "make notes from this", "notes from this",
+    "read it", "main points", "key points", "isme kya", "ish doc", "iss doc", "ish pdf", "iss pdf",
+    "ish file", "iss file", "ma kya", "me kya", "kya hai", "make notes from this", "notes from this",
     "in the document", "in this pdf", "in this doc", "mentioned in the document", "given in these notes",
 )
 
