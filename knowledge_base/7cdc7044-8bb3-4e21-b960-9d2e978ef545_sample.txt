@@ -1,0 +1,5 @@
+Hello World! This is a SAMPLE text file.
+It contains punctuation, numbers (12345), and mixed CASE words.
+Natural Language Processing (NLP) is fun, but sometimes challenging.
+Let's test: cleaning, tokenization, and lowercasing.
+End of file... Goodbye!!!

@@ -1,0 +1,112 @@
+1. Mountain Car
+
+!pip install pygame
+import gymnasium as gym
+import matplotlib.pyplot as plt
+from IPython import display # Use this only if in a Jupyter/Colab notebook
+
+# This script runs the environment for 50 steps and displays the actual car, mountain, and goal flag.
+# 1. Initialize environment in 'rgb_array' mode
+# This mode returns the visuals as a NumPy array instead of opening a window
+env = gym.make('MountainCar-v0', render_mode='rgb_array')
+state, _ = env.reset()
+
+plt.figure(figsize=(8, 5))
+
+for _ in range(100):
+    # Take a random action
+    action = env.action_space.sample()
+    _, _, terminated, truncated, _ = env.step(action)
+    
+    # 2. Capture the visual frame
+    frame = env.render()
+    
+    # 3. Plot the frame
+    plt.imshow(frame)
+    plt.axis('off')
+    plt.title("Mountain Car Environment")
+    
+    # For interactive display in notebooks:
+    display.display(plt.gcf())
+    display.clear_output(wait=True)
+    
+    if terminated or truncated:
+        break
+
+env.close()
+
+2. Cartpole -1 
+
+import gymnasium as gym
+import matplotlib.pyplot as plt
+from IPython import display # Recommended for Jupyter/Colab
+
+# 1. Initialize environment with 'rgb_array' mode
+env = gym.make('CartPole-v1', render_mode='rgb_array')
+state, _ = env.reset()
+
+# 2. Setup the Matplotlib figure
+fig, ax = plt.subplots(figsize=(8, 4))
+# Initialize with the first frame
+img = ax.imshow(env.render())
+ax.axis('off')
+
+# 3. Simulation loop
+for _ in range(1000):
+    # Take a random action (0: Left, 1: Right)
+    action = env.action_space.sample()
+    state, reward, terminated, truncated, _ = env.step(action)
+    
+    # Capture the new frame
+    frame = env.render()
+    
+    # Update the existing plot instead of creating a new one
+    img.set_data(frame)
+    ax.set_title(f"Step: {_}")
+    
+    # Force Matplotlib to refresh the display
+    display.display(plt.gcf())
+    display.clear_output(wait=True)
+    
+    if terminated or truncated:
+        break
+
+env.close()
+
+3. Cartpole- 3
+
+import gymnasium as gym
+import matplotlib.pyplot as plt
+from IPython import display # Use for Jupyter/Colab live updates
+
+# 1. Initialize environment (CartPole-v1 is the modern standard)
+env = gym.make('CartPole-v1', render_mode='rgb_array')
+state, _ = env.reset()
+
+# 2. Setup live plotting window
+fig, ax = plt.subplots(figsize=(8, 4))
+# Initialize plot with the first frame
+frame = env.render()
+img = ax.imshow(frame)
+ax.axis('off')
+
+# 3. Running Loop
+for step in range(500):
+    # Take a random action (0: Left, 1: Right)
+    action = env.action_space.sample() 
+    state, reward, terminated, truncated, _ = env.step(action)
+    
+    # Capture and update the frame
+    new_frame = env.render()
+    img.set_data(new_frame) # Update pixel data for efficiency
+    ax.set_title(f"Live Simulation | Step: {step}")
+    
+    # Refresh display
+    display.display(plt.gcf())
+    display.clear_output(wait=True)
+    
+    if terminated or truncated:
+        print(f"Episode finished after {step} steps.")
+        break
+
+env.close()

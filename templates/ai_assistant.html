@@ -736,9 +736,6 @@
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#kbModal">
           <i class="fas fa-book-open me-1"></i><span class="d-none d-sm-inline">Sources</span> ({{ indexed_docs|length }})
         </button>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#connectorsModal" title="Connect GitHub, ArXiv, Web URL & Canva Design Mode">
-          <i class="fas fa-plug me-1"></i><span class="d-none d-sm-inline">Connectors</span> <span id="connectorsActiveBadge" class="badge bg-primary ms-1 d-none">0</span>
-        </button>
         <button type="button" id="clearChatBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete current conversation">
           <i class="fas fa-trash-alt me-1"></i><span class="d-none d-sm-inline">Clear</span>
         </button>
@@ -775,7 +772,6 @@
                     <button type="button" class="feedback-btn" onclick="sendFeedback(this, {{ msg.id }}, 'up')" title="Helpful"><i class="far fa-thumbs-up"></i> Helpful</button>
                     <button type="button" class="feedback-btn" onclick="sendFeedback(this, {{ msg.id }}, 'down')" title="Not helpful"><i class="far fa-thumbs-down"></i></button>
                     <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'pdf')" title="Download Notes as PDF"><i class="fas fa-file-pdf text-danger"></i> Download PDF</button>
-                    <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'pptx')" title="Download Presentation as PPTX"><i class="fas fa-file-powerpoint text-warning"></i> Download PPT</button>
                     <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, {{ msg.id }}, 'txt')" title="Download Notes as Text (.txt)"><i class="fas fa-file-alt text-primary"></i> Download TXT</button>
                   </div>
                 </div>
@@ -875,74 +871,6 @@
           {% else %}
           <div class="text-center text-muted py-4 small">No documents uploaded yet.</div>
           {% endfor %}
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Live Workspace Connectors Modal -->
-<div class="modal fade" id="connectorsModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 shadow">
-      <div class="modal-header bg-light">
-        <h6 class="modal-title fw-bold text-primary"><i class="fas fa-plug me-2"></i>Live Workspace Connectors (AI Context &amp; Tools)</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <p class="small text-muted mb-3">Enable connectors below so the chatbot reads live context from your GitHub repo, research papers, or public web docs while answering your questions.</p>
-        <div class="row g-3">
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fab fa-github text-dark me-2"></i>GitHub Repo Reader</span>
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" id="connGithubEnabled">
-                </div>
-              </div>
-              <p class="small text-muted mb-2">Fetches live README, file structure, and code context for project help &amp; suggestions.</p>
-              <input type="text" id="connGithubRepo" class="form-control form-control-sm" placeholder="owner/repo (e.g. Nishiw28/Student-BCA-Assistant)" value="Nishiw28/Student-BCA-Assistant">
-            </div>
-          </div>
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fas fa-globe text-primary me-2"></i>Public Web / Doc URL</span>
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" id="connUrlEnabled">
-                </div>
-              </div>
-              <p class="small text-muted mb-2">Reads live text from any public documentation, article, or college circular link.</p>
-              <input type="url" id="connUrlTarget" class="form-control form-control-sm" placeholder="https://example.com/article-or-docs">
-            </div>
-          </div>
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fas fa-graduation-cap text-success me-2"></i>ArXiv Research Papers</span>
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" id="connArxivEnabled">
-                </div>
-              </div>
-              <p class="small text-muted mb-0">Automatically pulls peer-reviewed AI/CS paper abstracts &amp; citations from ArXiv for academic queries.</p>
-            </div>
-          </div>
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fas fa-palette text-info me-2"></i>Canva Visual Slide Mode</span>
-                <div class="form-check form-switch m-0">
-                  <input class="form-check-input" type="checkbox" id="connCanvaMode">
-                </div>
-              </div>
-              <p class="small text-muted mb-2">Generates slide layouts + visual/palette hints ready for <strong>Download PPT</strong> &amp; Canva import.</p>
-              <button type="button" onclick="downloadLatestPptAndOpen('https://www.canva.com/create/presentations/')" class="btn btn-sm btn-outline-primary w-100">Download Latest PPT &amp; Open Canva <i class="fas fa-external-link-alt ms-1"></i></button>
-            </div>
-          </div>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
-          <span class="small text-success fw-semibold d-none" id="connectorsSavedMsg"><i class="fas fa-check-circle me-1"></i>Connectors updated!</span>
-          <button type="button" class="btn btn-primary btn-sm ms-auto px-4" onclick="saveConnectors()"><i class="fas fa-save me-1"></i>Save &amp; Activate</button>
         </div>
       </div>
     </div>
@@ -1276,7 +1204,6 @@ function appendMessage(role, text, sources = [], contextPreview = '', messageId 
       <button type="button" class="feedback-btn" onclick="sendFeedback(this, ${messageId}, 'up')" title="Helpful"><i class="far fa-thumbs-up"></i> Helpful</button>
       <button type="button" class="feedback-btn" onclick="sendFeedback(this, ${messageId}, 'down')" title="Not helpful"><i class="far fa-thumbs-down"></i></button>
       <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'pdf')" title="Download Notes as PDF"><i class="fas fa-file-pdf text-danger"></i> Download PDF</button>
-      <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'pptx')" title="Download Presentation as PPTX"><i class="fas fa-file-powerpoint text-warning"></i> Download PPT</button>
       <button type="button" class="feedback-btn" onclick="downloadNotesFile(this, ${messageId}, 'txt')" title="Download Notes as Text (.txt)"><i class="fas fa-file-alt text-primary"></i> Download TXT</button>
     `;
     wrap.appendChild(fbBar);
@@ -1316,8 +1243,8 @@ async function sendFeedback(btn, messageId, rating) {
 
 async function downloadNotesFile(btn, messageId, format) {
   const originalHtml = btn.innerHTML;
-  const endpoint = format === 'txt' ? '/ai/download-txt' : (format === 'pptx' ? '/ai/download-pptx' : '/ai/download-pdf');
-  const fallbackName = format === 'txt' ? 'NCSC_BCA_Notes.txt' : (format === 'pptx' ? 'NCSC_BCA_Presentation.pptx' : 'NCSC_BCA_Notes.pdf');
+  const endpoint = format === 'txt' ? '/ai/download-txt' : '/ai/download-pdf';
+  const fallbackName = format === 'txt' ? 'NCSC_BCA_Notes.txt' : 'NCSC_BCA_Notes.pdf';
   btn.disabled = true;
   btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Preparing ${format.toUpperCase()}...`;
   try {
@@ -1419,7 +1346,7 @@ async function sendMessage(message) {
   scrollToBottom();
 
   try {
-    const payload = { message, doc_ids: activeAttachedDocIds, connectors: getActiveConnectors() };
+    const payload = { message, doc_ids: activeAttachedDocIds };
     if (activeConversationId) payload.conversation_id = activeConversationId;
     const res = await fetch('/ai/chat', {
       method: 'POST',
@@ -1445,15 +1372,6 @@ async function sendMessage(message) {
           pdfBtn.style.background = '#fef2f2';
           pdfBtn.style.color = '#b91c1c';
           pdfBtn.style.fontWeight = '600';
-        }
-      }
-      if (data.wants_pptx && msgRow) {
-        const pptBtn = msgRow.querySelector('.feedback-btn[title*="PPTX"]');
-        if (pptBtn) {
-          pptBtn.style.borderColor = '#d97706';
-          pptBtn.style.background = '#fffbeb';
-          pptBtn.style.color = '#b45309';
-          pptBtn.style.fontWeight = '600';
         }
       }
     } else {
@@ -1562,64 +1480,6 @@ const clearChatBtn = document.getElementById('clearChatBtn');
 if (clearChatBtn) clearChatBtn.addEventListener('click', resetChatSession);
 const newChatBtn = document.getElementById('newChatBtn');
 if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
-
-async function downloadLatestPptAndOpen(targetUrl) {
-  const pptBtns = document.querySelectorAll('.feedback-btn[title*="PPTX"]');
-  if (pptBtns.length > 0) {
-    pptBtns[pptBtns.length - 1].click();
-  }
-  window.open(targetUrl, '_blank', 'noopener');
-}
-
-function getActiveConnectors() {
-  try {
-    return JSON.parse(localStorage.getItem('bca_active_connectors') || '{}') || {};
-  } catch (e) { return {}; }
-}
-
-function updateConnectorsBadge(cfg) {
-  const badge = document.getElementById('connectorsActiveBadge');
-  if (!badge) return;
-  const count = ['github_enabled', 'url_enabled', 'arxiv_enabled', 'canva_mode'].filter(k => !!cfg[k]).length;
-  badge.textContent = count;
-  badge.classList.toggle('d-none', count === 0);
-}
-
-async function saveConnectors() {
-  const cfg = {
-    github_enabled: !!document.getElementById('connGithubEnabled')?.checked,
-    github_repo: (document.getElementById('connGithubRepo')?.value || '').trim(),
-    url_enabled: !!document.getElementById('connUrlEnabled')?.checked,
-    url_target: (document.getElementById('connUrlTarget')?.value || '').trim(),
-    arxiv_enabled: !!document.getElementById('connArxivEnabled')?.checked,
-    canva_mode: !!document.getElementById('connCanvaMode')?.checked,
-  };
-  localStorage.setItem('bca_active_connectors', JSON.stringify(cfg));
-  updateConnectorsBadge(cfg);
-  try {
-    await fetch('/ai/connectors', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cfg),
-    });
-  } catch (e) {}
-  const msg = document.getElementById('connectorsSavedMsg');
-  if (msg) {
-    msg.classList.remove('d-none');
-    setTimeout(() => msg.classList.add('d-none'), 2200);
-  }
-}
-
-(function initConnectorsUI() {
-  const cfg = getActiveConnectors();
-  if (document.getElementById('connGithubEnabled')) document.getElementById('connGithubEnabled').checked = !!cfg.github_enabled;
-  if (document.getElementById('connGithubRepo') && cfg.github_repo) document.getElementById('connGithubRepo').value = cfg.github_repo;
-  if (document.getElementById('connUrlEnabled')) document.getElementById('connUrlEnabled').checked = !!cfg.url_enabled;
-  if (document.getElementById('connUrlTarget') && cfg.url_target) document.getElementById('connUrlTarget').value = cfg.url_target;
-  if (document.getElementById('connArxivEnabled')) document.getElementById('connArxivEnabled').checked = !!cfg.arxiv_enabled;
-  if (document.getElementById('connCanvaMode')) document.getElementById('connCanvaMode').checked = !!cfg.canva_mode;
-  updateConnectorsBadge(cfg);
-})();
 
 const SIGNED_IN_EMAIL = {{ (student_user.email if student_user else '')|tojson }};
 const HAS_SERVER_CONVS = {{ (conversations|length if conversations else 0)|tojson }};

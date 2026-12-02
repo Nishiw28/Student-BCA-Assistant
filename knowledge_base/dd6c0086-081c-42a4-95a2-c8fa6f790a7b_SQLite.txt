@@ -1,0 +1,34 @@
+SQLite version 3.36.0 2021-06-18 18:36:39
+Enter ".help" for usage hints.
+Connected to a transient in-memory database.
+Use ".open FILENAME" to reopen on a persistent database.
+sqlite> .open stud
+sqlite> .open stud.db
+sqlite> create table atted
+   ...> (
+   ...> id number(10)primary key,
+   ...> name varchar(10),
+   ...> attendance number(10)
+   ...> );
+sqlite> create table markes
+   ...> (
+   ...> id number(10) REFERENCES atted(id),
+   ...> s1 number(10) not null,
+   ...> s2 number(10) not null,
+   ...> s3 number(10) not null,
+   ...> total number(10),
+   ...> percentage number(10)
+   ...> );
+sqlite> insert into table atted values(1.'hasnen',30);
+Error: near "table": syntax error
+sqlite> insert into atted values(1.'hasnen',30);
+Error: near "'hasnen'": syntax error
+sqlite> insert into atted values(1."hasnen",30);
+Error: near ""hasnen"": syntax error
+sqlite> insert into atted values(1,"hasnen",30);
+sqlite> insert into atted values(2,"raeesh",27);
+sqlite> insert into atted values(3,"nishi",28);
+sqlite> insert into atted values(4,"sejal",26);
+sqlite> insert into atted values(5,"sagar",25);
+sqlite> .save stud.db
+Error: database is locked

@@ -1,0 +1,54 @@
+// Step 1: Base class
+class Employee
+{
+    int empId;
+    String name;
+    double salary;
+
+    // Constructor
+    Employee(int empId, String name, double salary)
+    {
+        this.empId = empId;
+        this.name = name;
+        this.salary = salary;
+    }
+
+    // Method to calculate salary
+    void calculateSalary()
+    {
+        System.out.println("Employee Salary: " + salary);
+    }
+}
+
+// Step 2: Derived class
+class Manager extends Employee
+{
+    double bonus;
+
+    // Constructor using super keyword
+    Manager(int empId, String name, double salary, double bonus)
+    {
+        super(empId, name, salary); // calling base class constructor
+        this.bonus = bonus;
+    }
+
+    // Method overriding
+    void calculateSalary()
+    {
+        double totalSalary = salary + bonus;
+        System.out.println("Manager Total Salary (with bonus): " + totalSalary);
+    }
+}
+
+// Step 3: Main class
+public class TestEmployee
+{
+    public static void main(String args[])
+    {
+        System.out.println("--------------------");
+
+        // Derived class object
+        Manager m1 = new Manager(2, "Rahul", 50000, 10000);
+        m1.calculateSalary();
+    }
+}

@@ -212,13 +212,22 @@ def view_document(doc_id):
     from models import DocumentChunk
     chunks = DocumentChunk.query.filter_by(document_id=doc.id).order_by(DocumentChunk.chunk_index.asc()).all()
 
-    # 1. Clean PDF export on demand (?download=pdf)
+    # 1. Serve the EXACT original file (PDF, DOCX, PPTX, TXT) whenever present on disk,
+    # unless ?download=pdf or ?preview=html is explicitly requested
+    if disk_folder and request.args.get('download') != 'pdf' and request.args.get('preview') != 'html':
+        return send_from_directory(
+            disk_folder,
+            doc.filename,
+            as_attachment=(request.args.get('raw') == '1'),
+            download_name=doc.original_name
+        )
+
+    # 2. Clean PDF export on demand (?download=pdf) when file is not a native PDF or not on disk
     if request.args.get('download') == 'pdf':
-        if not chunks and disk_folder and (doc.file_type or '').lower() == 'pdf':
+        if disk_folder and (doc.file_type or '').lower() == 'pdf':
             return send_from_directory(disk_folder, doc.filename, as_attachment=True, download_name=doc.original_name)
         raw_deduped = _dedupe_chunks_text(chunks) if chunks else "No extracted text available for this document."
         text_body = _format_raw_doc_markdown(raw_deduped)
-        # If this is a prose/theory document (not raw code) without clear headings/diagrams yet, structure via AI
         if chunks and "```python" not in text_body and len(raw_deduped) <= 7500:
             try:
                 from ai.grok_client import get_grok_response
@@ -238,15 +247,6 @@ def view_document(doc_id):
         from ai.pdf_exporter import generate_notes_pdf
         pdf_buf, pdf_name = generate_notes_pdf(text_body, title=doc.original_name)
         return send_file(pdf_buf, mimetype='application/pdf', as_attachment=True, download_name=pdf_name)
-
-    # 2. Raw original file download (?raw=1) or native inline PDF viewer when PDF exists on disk
-    if disk_folder and (request.args.get('raw') == '1' or (doc.file_type or '').lower() == 'pdf'):
-        return send_from_directory(
-            disk_folder,
-            doc.filename,
-            as_attachment=(request.args.get('raw') == '1'),
-            download_name=doc.original_name
-        )
 
     # 3. Clean, formatted HTML Reader View (for DOCX/PPTX/TXT or seeded PDFs not on ephemeral cloud disk)
     from markupsafe import escape as html_escape
@@ -654,27 +654,6 @@ def restore_student_conversations():
     db.session.commit()
     return jsonify({'restored': restored})
 
-
-@ai_bp.route('/connectors', methods=['GET', 'POST'])
-def manage_connectors():
-    """Gets or updates active workspace connectors (GitHub, ArXiv, Web URL, Canva Mode) in session."""
-    student = _get_current_student()
-    if not student:
-        return jsonify({'error': 'Authentication required.'}), 401
-    if request.method == 'GET':
-        return jsonify({'connectors': session.get('connectors', {})})
-    data = request.get_json() or {}
-    cfg = {
-        'github_enabled': bool(data.get('github_enabled')),
-        'github_repo': (data.get('github_repo') or '').strip()[:160],
-        'arxiv_enabled': bool(data.get('arxiv_enabled')),
-        'url_enabled': bool(data.get('url_enabled')),
-        'url_target': (data.get('url_target') or '').strip()[:300],
-        'canva_mode': bool(data.get('canva_mode')),
-    }
-    session['connectors'] = cfg
-    return jsonify({'success': True, 'connectors': cfg})
-
 @ai_bp.route('/conversations/new', methods=['POST'])
 def new_conversation():
     """Starts a fresh conversation thread while keeping previous chats saved in sidebar."""
@@ -811,8 +790,6 @@ def chat():
             format_info['is_two_lines'] = orig_fmt['is_two_lines']
         if orig_fmt.get('wants_pdf'):
             format_info['wants_pdf'] = True
-        if orig_fmt.get('wants_pptx'):
-            format_info['wants_pptx'] = True
         target_page = routing['target_page']
         intent = extract_subject_intent(resolved_query)
         notes_mode = (intent['is_notes_request'] or format_info.get('is_notes', False)) and not format_info.get('is_two_lines') and not format_info.get('is_transform_followup')
@@ -1112,34 +1089,6 @@ def chat():
                     'score': 0.85,
                 })
 
-        # 3F. Live Workspace Connectors (GitHub Repo, Public URL Reader, ArXiv Papers, Canva Slide Mode)
-        active_connectors = data.get('connectors') or session.get('connectors') or {}
-        if isinstance(active_connectors, dict):
-            if active_connectors.get('canva_mode'):
-                format_info['canva_mode'] = True
-            from ai.connectors import fetch_github_repo_context, fetch_arxiv_context, fetch_url_reader_context
-            conn_blocks = []
-            if active_connectors.get('github_enabled') and active_connectors.get('github_repo'):
-                gh_ctx, gh_cit = fetch_github_repo_context(active_connectors['github_repo'])
-                if gh_ctx:
-                    conn_blocks.append(gh_ctx)
-                if gh_cit:
-                    all_sources.append(gh_cit)
-            if active_connectors.get('url_enabled') and active_connectors.get('url_target'):
-                u_ctx, u_cit = fetch_url_reader_context(active_connectors['url_target'])
-                if u_ctx:
-                    conn_blocks.append(u_ctx)
-                if u_cit:
-                    all_sources.append(u_cit)
-            if active_connectors.get('arxiv_enabled'):
-                ax_ctx, ax_cits = fetch_arxiv_context(resolved_query, max_results=3)
-                if ax_ctx:
-                    conn_blocks.append(ax_ctx)
-                for ac in ax_cits:
-                    all_sources.append(ac)
-            if conn_blocks:
-                combined_context = (combined_context + "\n\n" + "\n\n".join(conn_blocks)).strip()
-
         # Special guard: if web_search route failed to fetch any live info, don't let LLM guess current facts
         if route == 'web_search' and not web_context:
             no_web_msg = (
@@ -1351,7 +1300,6 @@ def chat():
             'conversation_id': conv_id,
             'conversation_title': conv_title,
             'wants_pdf': format_info.get('wants_pdf', False),
-            'wants_pptx': format_info.get('wants_pptx', False),
         })
 
     except Exception as e:
@@ -1422,27 +1370,6 @@ def download_notes_txt():
     return send_file(
         txt_buf,
         mimetype='text/plain; charset=utf-8',
-        as_attachment=True,
-        download_name=filename
-    )
-
-
-@ai_bp.route('/download-pptx', methods=['POST'])
-def download_notes_pptx():
-    """Exports any assistant answer / generated slides as a styled 16:9 PowerPoint (.pptx) deck."""
-    student = _get_current_student()
-    if not student:
-        return jsonify({'error': 'Authentication required.', 'auth_required': True}), 401
-
-    markdown_text, title, sources, err_resp = _resolve_export_payload(student)
-    if err_resp:
-        return err_resp
-
-    from ai.ppt_exporter import generate_notes_pptx
-    pptx_buf, filename = generate_notes_pptx(markdown_text, title=title or None, sources=sources)
-    return send_file(
-        pptx_buf,
-        mimetype='application/vnd.openxmlformats-officedocument.presentationml.presentation',
         as_attachment=True,
         download_name=filename
     )

@@ -1,0 +1,15 @@
+sqlite> create table user_data
+   ...> (
+   ...> acc_id number(10)primary key,
+   ...> name varchar(10)not null,
+   ...> phone_number number(10),
+   ...> acc_type varchar(10)check (acc_type in ('Saving','Normal'))
+   ...> );
+
+sqlite> CREATE TABLE user_transactions (
+   ...>     acc_id INTEGER REFERENCES user_data(acc_id),
+   ...>     transaction_type VARCHAR(10) NOT NULL,
+   ...>     deposite INTEGER DEFAULT 0,
+   ...>     withdraw INTEGER DEFAULT 0,
+   ...>     balance INTEGER
+   ...> );

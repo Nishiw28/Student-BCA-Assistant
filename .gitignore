@@ -27,11 +27,9 @@ instance/
 *.env
 !.env.example
 
-# Runtime uploads & large college knowledge-base binaries
+# Runtime user chat uploads (ephemeral/private)
 uploads/*
 !uploads/.gitkeep
-knowledge_base/*
-!knowledge_base/.gitkeep
 
 # Logs & temporary artifacts
 *.log

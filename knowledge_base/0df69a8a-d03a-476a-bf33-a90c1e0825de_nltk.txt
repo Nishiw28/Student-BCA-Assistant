@@ -1,0 +1,240 @@
+1. To clean tokens:
+
+import nltk
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+# Download NLTK data (only once if not downloaded before)
+nltk.download('punkt')
+nltk.download('stopwords')
+
+text = "The Weather is Sooo GOOD!!! 😊 #sunnyday"
+#Tokenization
+tokens = word_tokenize(text)
+
+# Removing stopwords
+stop_words = set(stopwords.words('english'))
+# Start with an empty list to store the cleaned tokens
+clean_tokens = []
+# Loop through every 'word' in your original list of 'tokens'
+for word in tokens:
+    # Check the first condition: Is the word NOT a stop word?
+    # (We convert to lowercase for an accurate check)
+    if word.lower() not in stop_words:     
+        # Check the second condition: Does the word consist ONLY of letters?
+        if word.isalpha():
+            
+            # If both conditions are True, add the word to the new list
+            clean_tokens.append(word)
+print("Tokens:", tokens)
+print("Cleaned Tokens:", clean_tokens)
+
+from nltk import word_tokenize, sent_tokenize
+sent = "Python is a great learning platform.\
+It is one of the best for Computer Science students."
+print(word_tokenize(sent))
+print(sent_tokenize(sent))
+
+
+from nltk.stem import PorterStemmer
+
+# create an object of class PorterStemmer
+porter = PorterStemmer()
+print(porter.stem("play"))
+print(porter.stem("playing"))
+print(porter.stem("plays"))
+print(porter.stem("played"))
+
+from nltk.stem import PorterStemmer
+# create an object of class PorterStemmer
+porter = PorterStemmer()
+print(porter.stem("Communication"))
+
+from nltk.stem import WordNetLemmatizer
+# create an object of class WordNetLemmatizer
+lemmatizer = WordNetLemmatizer()
+print(lemmatizer.lemmatize("plays", 'v'))
+print(lemmatizer.lemmatize("played", 'v'))
+print(lemmatizer.lemmatize("play", 'v'))
+print(lemmatizer.lemmatize("playing", 'v'))
+
+from nltk import pos_tag
+from nltk import word_tokenize
+
+text = "Jupyter is a Computer Science platform."
+tokenized_text = word_tokenize(text)
+tags = tokens_tag = pos_tag(tokenized_text)
+tags
+
+
+from nltk import word_tokenize, pos_tag, ne_chunk
+
+# Download the required resource for NER
+nltk.download('maxent_ne_chunker_tab')
+nltk.download('words') # This resource is also needed for the chunker
+
+# Sample text
+text = "Barack Obama was born in Hawaii in 1961."
+
+# Tokenize and POS tag the sentence
+tokens = word_tokenize(text)
+tags = pos_tag(tokens)
+
+# Apply Named Entity Recognition
+entities = ne_chunk(tags)
+print(entities)
+
+
+
+2. CSV Example:
+
+# import libraries
+import pandas as pd
+import nltk
+from nltk.sentiment.vader import SentimentIntensityAnalyzer
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+from nltk.stem import WordNetLemmatizer
+
+# download nltk corpus (first time only)
+import nltk
+
+nltk.download('all')
+
+# Load the amazon review dataset
+df = pd.read_csv('https://raw.githubusercontent.com/pycaret/pycaret/master/datasets/amazon.csv')
+df
+
+# create preprocess_text function
+def preprocess_text(text):
+    # Tokenize the text
+    tokens = word_tokenize(text.lower())
+    # Remove stop words
+    filtered_tokens = [token for token in tokens if token not in stopwords.words('english')]
+    # Lemmatize the tokens
+    lemmatizer = WordNetLemmatizer()
+    lemmatized_tokens = [lemmatizer.lemmatize(token) for token in filtered_tokens]
+    # Join the tokens back into a string
+    processed_text = ' '.join(lemmatized_tokens)
+    return processed_text
+# apply the function df
+df['reviewText'] = df['reviewText'].apply(preprocess_text)
+df
+
+
+
+3. 
+
+import nltk
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
+#nltk.download('punkt')
+#nltk.download('stopwords')
+text = "Natural Language Processing is very useful in AI applications."
+tokens = word_tokenize(text)
+stop_words = set(stopwords.words("english"))
+filtered = [w for w in tokens if w.lower() not in stop_words]
+ps = PorterStemmer()
+stemmed = [ps.stem(word) for word in filtered]
+print("Tokens:", tokens)
+print("After Stopwords:", filtered)
+print("After Stemming:", stemmed)
+
+
+
+4. 
+
+import nltk
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+from nltk.classify import NaiveBayesClassifier
+# Training data
+training_data = [
+    ("I love this product", "Positive"),
+    ("This is an amazing movie", "Positive"),
+    ("I hate this service", "Negative"),
+    ("This is a bad experience", "Negative")
+]
+# Feature extraction function
+def extract_features(sentence):
+    words = word_tokenize(sentence.lower())
+    stop_words = set(stopwords.words("english"))
+    return {word: True for word in words if word not in stop_words}
+# Prepare training set
+training_set = [(extract_features(text), label) for text, label in training_data]
+# Train classifier
+classifier = NaiveBayesClassifier.train(training_set)
+
+# Test input
+test_sentence = "The product is amazing"
+features = extract_features(test_sentence)
+
+print("Sentence:", test_sentence)
+print("Predicted Sentiment:", classifier.classify(features))
+
+
+5. 
+
+from nltk.stem import WordNetLemmatizer
+from nltk import pos_tag
+from nltk.tokenize import word_tokenize
+import nltk
+nltk.download('wordnet')
+nltk.download('averaged_perceptron_tagger')
+lemmatizer = WordNetLemmatizer()
+text = "The children are playing games"
+tokens = word_tokenize(text)
+pos = pos_tag(tokens)
+lemmatized = [lemmatizer.lemmatize(word, 'v') for word, tag in pos]
+print(lemmatized)
+
+
+6. 
+#from nltk.probability import FreqDist
+import matplotlib.pyplot as plt
+#from nltk.tokenize import word_tokenize
+import nltk
+text = "AI is the future and AI will change the future"
+words = word_tokenize(text)
+fdist = FreqDist(words)
+fdist.plot(3)
+
+
+7.
+from nltk.metrics import edit_distance
+word1 = "recieve"
+word2 = "receive"
+print("Edit Distance:", edit_distance(word1, word2))
+
+8.
+from nltk.corpus import wordnet
+
+synonyms = []
+antonyms = []
+
+for syn in wordnet.synsets("good"):
+    for lemma in syn.lemmas():
+        synonyms.append(lemma.name())
+        if lemma.antonyms():
+            antonyms.append(lemma.antonyms()[0].name())
+
+print("Synonyms:", set(synonyms))
+print("Antonyms:", set(antonyms))
+
+9.
+from nltk.classify import NaiveBayesClassifier
+
+data = [
+    ("Win money now", "Spam"),
+    ("Meeting at 10 am", "Ham"),
+    ("Free lottery ticket", "Spam"),
+    ("Project submission today", "Ham")
+]
+
+def features(text):
+    return {word: True for word in text.split()}
+
+training_set = [(features(text), label) for text, label in data]
+classifier = NaiveBayesClassifier.train(training_set)
+
+print(classifier.classify(features("Free money")))
