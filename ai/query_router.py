@@ -260,7 +260,8 @@ def route_query(query, conversation_history=None, active_uploaded_doc_ids=None):
     # aren't hijacked by an unrelated attached file in the same conversation
     has_course_code = any(re.search(rf"\b{re.escape(c)}\b", ql) for c in COLLEGE_COURSE_CODES)
     has_college_kw = any(re.search(rf"\b{re.escape(k)}\b", ql) for k in COLLEGE_KEYWORDS)
-    is_college_query = has_college_kw or has_course_code
+    has_sem_ref = bool(re.search(r"\bsem(?:ester)?\s*[-:.]?\s*0?[1-6]\b|\b[1-6](?:st|nd|rd|th)?\s*sem(?:ester)?\b", ql))
+    is_college_query = has_college_kw or has_course_code or has_sem_ref
     if not is_college_query and any(re.search(rf"\b{re.escape(w)}\b", ql) for w in ("narmada", "ncsc", "vnsgu", "gcas")):
         is_college_query = True
 
@@ -318,7 +319,8 @@ def route_query(query, conversation_history=None, active_uploaded_doc_ids=None):
     # 4. Check explicit college / NCSC / VNSGU / BCA curriculum cues using strict word boundaries
     has_course_code = any(re.search(rf"\b{re.escape(c)}\b", ql) for c in COLLEGE_COURSE_CODES)
     has_college_kw = any(re.search(rf"\b{re.escape(k)}\b", ql) for k in COLLEGE_KEYWORDS)
-    is_college_query = has_college_kw or has_course_code
+    has_sem_ref = bool(re.search(r"\bsem(?:ester)?\s*[-:.]?\s*0?[1-6]\b|\b[1-6](?:st|nd|rd|th)?\s*sem(?:ester)?\b", ql))
+    is_college_query = has_college_kw or has_course_code or has_sem_ref
 
     # Narrow college-only queries using strict word boundaries
     if not is_college_query and any(re.search(rf"\b{re.escape(w)}\b", ql) for w in ("narmada", "ncsc", "vnsgu", "gcas")):

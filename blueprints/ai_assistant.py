@@ -10,17 +10,32 @@ import json
 ai_bp = Blueprint('ai', __name__)
 
 def _get_current_student():
-    """Returns the currently signed-in StudentUser from Flask session, or None for guests."""
+    """Returns the currently signed-in StudentUser from Flask session, restoring across ephemeral DB resets."""
     sid = session.get('student_id')
-    if not sid:
+    s_email = session.get('student_email')
+    if not sid and not s_email:
         return None
-    student = db.session.get(StudentUser, sid)
+    student = db.session.get(StudentUser, sid) if sid else None
+    if not student and s_email:
+        student = StudentUser.query.filter_by(email=s_email).first()
+    if not student and s_email and session.get('student_pw_hash'):
+        student = StudentUser(
+            email=s_email,
+            name=session.get('student_name') or s_email.split('@')[0].title(),
+            password_hash=session.get('student_pw_hash'),
+        )
+        db.session.add(student)
+        db.session.commit()
     if not student:
         session.pop('student_id', None)
         session.pop('student_email', None)
         session.pop('student_name', None)
+        session.pop('student_pw_hash', None)
         return None
     session.permanent = True
+    session['student_id'] = student.id
+    if not session.get('student_pw_hash'):
+        session['student_pw_hash'] = student.password_hash
     return student
 
 def render_chat_desk():
@@ -101,6 +116,29 @@ def render_chat_desk():
 def index():
     return render_chat_desk()
 
+def _dedupe_chunks_text(chunks):
+    """Joins DocumentChunk rows while removing repeated 150-char overlap boundaries."""
+    from ai.rag import clean_extracted_text
+    merged = []
+    for ch in chunks:
+        part = clean_extracted_text(ch.content or "").strip()
+        if not part:
+            continue
+        if merged:
+            prev = merged[-1]
+            # Find longest suffix of prev matching prefix of part (up to 220 chars)
+            max_ov = min(len(prev), len(part), 220)
+            ov_len = 0
+            for k in range(max_ov, 25, -1):
+                if prev.endswith(part[:k]):
+                    ov_len = k
+                    break
+            part = part[ov_len:].lstrip()
+        if part:
+            merged.append(part)
+    return "\n\n".join(merged)
+
+
 @ai_bp.route('/document/<int:doc_id>')
 def view_document(doc_id):
     doc = Document.query.get_or_404(doc_id)
@@ -110,28 +148,38 @@ def view_document(doc_id):
             return abort(403, description="Access denied.")
     upload_folder = current_app.config.get('UPLOAD_FOLDER')
     kb_folder = current_app.config.get('KNOWLEDGE_BASE_FOLDER')
-    
+
+    disk_folder = None
     if upload_folder and os.path.exists(os.path.join(upload_folder, doc.filename)):
-        return send_from_directory(
-            upload_folder,
-            doc.filename,
-            as_attachment=False,
-            download_name=doc.original_name
-        )
+        disk_folder = upload_folder
     elif kb_folder and os.path.exists(os.path.join(kb_folder, doc.filename)):
+        disk_folder = kb_folder
+
+    from models import DocumentChunk
+    chunks = DocumentChunk.query.filter_by(document_id=doc.id).order_by(DocumentChunk.chunk_index.asc()).all()
+
+    # 1. Clean PDF export on demand (?download=pdf)
+    if request.args.get('download') == 'pdf':
+        if not chunks and disk_folder and (doc.file_type or '').lower() == 'pdf':
+            return send_from_directory(disk_folder, doc.filename, as_attachment=True, download_name=doc.original_name)
+        text_body = _dedupe_chunks_text(chunks) if chunks else "No extracted text available for this document."
+        from ai.pdf_exporter import generate_notes_pdf
+        pdf_buf, pdf_name = generate_notes_pdf(text_body, title=doc.original_name)
+        return send_file(pdf_buf, mimetype='application/pdf', as_attachment=True, download_name=pdf_name)
+
+    # 2. Raw original file download (?raw=1) or native inline PDF viewer when PDF exists on disk
+    if disk_folder and (request.args.get('raw') == '1' or (doc.file_type or '').lower() == 'pdf'):
         return send_from_directory(
-            kb_folder,
+            disk_folder,
             doc.filename,
-            as_attachment=False,
+            as_attachment=(request.args.get('raw') == '1'),
             download_name=doc.original_name
         )
 
-    from models import DocumentChunk
-    from ai.rag import clean_extracted_text
+    # 3. Clean, formatted HTML Reader View (for DOCX/PPTX/TXT or seeded PDFs not on ephemeral cloud disk)
     from markupsafe import escape as html_escape
-    chunks = DocumentChunk.query.filter_by(document_id=doc.id).order_by(DocumentChunk.chunk_index.asc()).all()
     if chunks:
-        text_body = "\n\n".join(clean_extracted_text(c.content) for c in chunks)
+        text_body = _dedupe_chunks_text(chunks)
         meta_bits = []
         if doc.semester:
             meta_bits.append(f"Semester {doc.semester}")
@@ -140,15 +188,48 @@ def view_document(doc_id):
         if doc.unit:
             meta_bits.append(f"Unit {doc.unit}")
         meta_str = " | ".join(meta_bits) if meta_bits else "Knowledge Base Document"
+
+        # Format [Page N] / [Slide N] markers and paragraphs cleanly
+        formatted_blocks = []
+        for para in text_body.split("\n\n"):
+            p_str = para.strip()
+            if not p_str:
+                continue
+            page_m = re.match(r'^\[(Page\s+\d+(?:\s*-\s*Slide\s+\d+)?)\]\s*(.*)$', p_str, re.DOTALL)
+            if page_m:
+                formatted_blocks.append(f"<div class='page-badge'>{html_escape(page_m.group(1))}</div>")
+                p_str = page_m.group(2).strip()
+            if not p_str:
+                continue
+            if p_str.startswith("## "):
+                formatted_blocks.append(f"<h2>{html_escape(p_str[3:].strip())}</h2>")
+            else:
+                formatted_blocks.append(f"<p>{html_escape(p_str).replace(chr(10), '<br>')}</p>")
+
+        raw_btn = (
+            f"<a class='btn btn-outline' href='/ai/document/{doc.id}?raw=1'>Download Original ({html_escape((doc.file_type or '').upper())})</a>"
+            if disk_folder else ""
+        )
         html_doc = (
             "<!DOCTYPE html><html><head><meta charset='utf-8'>"
             f"<title>{html_escape(doc.original_name)}</title>"
-            "<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:32px auto;padding:0 18px;color:#1e293b;line-height:1.65;background:#f8fafc;}"
-            ".card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,.04);}"
-            "h1{color:#1a237e;font-size:1.25rem;margin:0 0 6px;} .meta{color:#64748b;font-size:.88rem;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;}"
-            "pre{white-space:pre-wrap;font-family:inherit;font-size:.95rem;margin:0;}</style></head><body><div class='card'>"
+            "<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:900px;margin:28px auto;padding:0 18px;color:#1e293b;line-height:1.7;background:#f8fafc;}"
+            ".card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px;box-shadow:0 4px 18px rgba(15,23,42,.05);}"
+            ".topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;}"
+            "h1{color:#0f172a;font-size:1.25rem;margin:0 0 4px;} .meta{color:#64748b;font-size:.88rem;}"
+            ".actions{display:flex;flex-wrap:wrap;gap:8px;}"
+            ".btn{display:inline-block;padding:8px 14px;border-radius:8px;font-size:.85rem;font-weight:600;text-decoration:none;}"
+            ".btn-primary{background:#1e40af;color:#fff;} .btn-outline{background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1;}"
+            ".page-badge{display:inline-block;background:#e0e7ff;color:#1e3a8a;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;margin:14px 0 6px;}"
+            "h2{color:#0f766e;font-size:1.05rem;margin:16px 0 6px;} p{margin:0 0 10px;font-size:.96rem;}</style></head><body><div class='card'>"
+            "<div class='topbar'><div>"
             f"<h1>{html_escape(doc.original_name)}</h1><div class='meta'>{html_escape(meta_str)}</div>"
-            f"<pre>{html_escape(text_body)}</pre></div></body></html>"
+            "</div><div class='actions'>"
+            f"<a class='btn btn-primary' href='/ai/document/{doc.id}?download=pdf'>Download Clean PDF</a>"
+            f"{raw_btn}"
+            "<a class='btn btn-outline' href='/'>Back to Chat</a>"
+            "</div></div>"
+            f"{''.join(formatted_blocks)}</div></body></html>"
         )
         return html_doc, 200, {'Content-Type': 'text/html; charset=utf-8'}
 
@@ -392,6 +473,7 @@ def student_register():
     session['student_id'] = student.id
     session['student_email'] = student.email
     session['student_name'] = student.name
+    session['student_pw_hash'] = student.password_hash
     session['chat_session_id'] = str(uuid.uuid4())
     return jsonify({'success': True, 'email': student.email, 'name': student.name})
 
@@ -411,6 +493,7 @@ def student_login():
     session['student_id'] = student.id
     session['student_email'] = student.email
     session['student_name'] = student.name
+    session['student_pw_hash'] = student.password_hash
     session['chat_session_id'] = str(uuid.uuid4())
     return jsonify({'success': True, 'email': student.email, 'name': student.name})
 
@@ -420,9 +503,77 @@ def student_logout():
     session.pop('student_id', None)
     session.pop('student_email', None)
     session.pop('student_name', None)
+    session.pop('student_pw_hash', None)
     session.pop('conversation_id', None)
     session['chat_session_id'] = str(uuid.uuid4())
     return jsonify({'success': True})
+
+
+@ai_bp.route('/conversations/export', methods=['GET'])
+def export_student_conversations():
+    """Exports all saved conversations and messages for the signed-in student (client-side backup)."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.'}), 401
+    convs = ChatConversation.query.filter_by(student_id=student.id).order_by(ChatConversation.updated_at.asc()).all()
+    payload = []
+    for c in convs:
+        msgs = ChatHistory.query.filter_by(conversation_id=c.id, student_id=student.id).order_by(ChatHistory.created_at.asc()).all()
+        if not msgs:
+            continue
+        payload.append({
+            'title': c.title,
+            'messages': [
+                {
+                    'role': m.role,
+                    'content': m.content,
+                    'sources_json': m.sources_json or '[]',
+                }
+                for m in msgs
+            ],
+        })
+    return jsonify({'conversations': payload})
+
+
+@ai_bp.route('/conversations/restore', methods=['POST'])
+def restore_student_conversations():
+    """Restores student conversations from client backup only if the server DB currently has none."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.'}), 401
+    if ChatConversation.query.filter_by(student_id=student.id).count() > 0:
+        return jsonify({'restored': 0})
+
+    data = request.get_json() or {}
+    convs = data.get('conversations') or []
+    if 'chat_session_id' not in session:
+        session['chat_session_id'] = str(uuid.uuid4())
+    restored = 0
+    for c_data in convs[:25]:
+        msgs = c_data.get('messages') or []
+        if not msgs:
+            continue
+        conv = ChatConversation(
+            student_id=student.id,
+            session_id=session['chat_session_id'],
+            title=(c_data.get('title') or 'Saved Chat')[:120],
+        )
+        db.session.add(conv)
+        db.session.flush()
+        for m in msgs[:80]:
+            db.session.add(ChatHistory(
+                session_id=session['chat_session_id'],
+                student_id=student.id,
+                conversation_id=conv.id,
+                role=m.get('role') if m.get('role') in ('user', 'assistant') else 'user',
+                content=m.get('content') or '',
+                sources_json=m.get('sources_json') or '[]',
+                created_at=datetime.utcnow(),
+            ))
+        restored += 1
+        session['conversation_id'] = conv.id
+    db.session.commit()
+    return jsonify({'restored': restored})
 
 @ai_bp.route('/conversations/new', methods=['POST'])
 def new_conversation():
@@ -547,6 +698,9 @@ def chat():
         # 3. Intelligent Query Routing
         routing = route_query(resolved_query, conversation_history=messages, active_uploaded_doc_ids=active_doc_ids)
         route = routing['route']
+        last_asst_msg = next((m.get('content', '') for m in reversed(messages) if m.get('role') == 'assistant'), '')
+        if re.search(r'Semester\s+[1-6]\s+—\s+Available Subjects', last_asst_msg) and route in ('general_ai', 'clarify'):
+            route = 'college_rag'
         format_info = routing['format_info']
         # Preserve transformation follow-up flags ("make it shorter", "in 2 lines") from original message
         from ai.query_router import detect_response_format
@@ -641,9 +795,89 @@ def chat():
 
         # 3C. Route: NCSC College Knowledge Base (Portal Facts + Syllabus-First Topic Routing + College RAG)
         elif route in ('college_rag', 'hybrid_college_web'):
+            last_asst = next((m.get('content', '') for m in reversed(messages) if m.get('role') == 'assistant'), '')
+            m_prev_sem = re.search(r'Semester\s+([1-6])\s+—\s+Available Subjects', last_asst)
+            ql_clean = resolved_query.lower().strip()
+            wants_all_sem = bool(m_prev_sem and re.search(r'\b(?:all|sab|sabhi|all subjects|everything|all of them)\b', ql_clean))
+            if m_prev_sem and not wants_all_sem and not intent.get('sem_num'):
+                resolved_query = f"Semester {m_prev_sem.group(1)} {resolved_query}"
+                intent = extract_subject_intent(resolved_query)
+
             portal_context, portal_sources = retrieve_college_portal_facts(resolved_query)
+
+            if wants_all_sem:
+                from ai.syllabus_rag import retrieve_all_semester_notes
+                sem_num = m_prev_sem.group(1)
+                doc_context, doc_sources, doc_relevance = retrieve_all_semester_notes(sem_num, resolved_query, top_k=10)
+                route = 'college_rag'
+                notes_mode = True
+            elif (
+                intent.get('sem_num')
+                and not intent.get('matched_codes')
+                and not intent.get('requested_unit')
+                and not portal_sources
+            ):
+                sem_num = intent['sem_num']
+                sem_generic_words = {
+                    'sem', 'semester', 'ki', 'ka', 'ke', 'ko', 'notes', 'note', 'project', 'projects',
+                    'practical', 'practicals', 'assignment', 'assignments', 'subject', 'subjects',
+                    'syllabus', 'pdf', 'doh', 'do', 'de', 'dedo', 'chahiye', 'give', 'me', 'all',
+                    'list', 'show', 'provide', 'bca', 'study', 'material', 'materials', '1st', '2nd',
+                    '3rd', '4th', '5th', '6th', '1', '2', '3', '4', '5', '6', 'please', 'pls',
+                }
+                q_tokens = [w for w in re.findall(r'[a-z0-9]+', ql_clean) if w not in sem_generic_words]
+                if not q_tokens:
+                    from ai.syllabus_rag import get_semester_overview
+                    ov = get_semester_overview(sem_num)
+                    if ov['subjects']:
+                        lines = [
+                            f"### Semester {sem_num} — Available Subjects & Materials\n",
+                            f"We have **{ov['total_docs']} verified documents** across **{len(ov['subjects'])} subject area(s)** for **BCA Semester {sem_num}**:\n",
+                        ]
+                        dir_sources = []
+                        for idx_s, subj in enumerate(ov['subjects'], start=1):
+                            cc_lbl = f" (`{subj['course_code']}`)" if subj['course_code'] else ""
+                            doc_cnt = len(subj['docs'])
+                            unit_cnt = len(subj['units'])
+                            lines.append(f"{idx_s}. **{subj['subject']}**{cc_lbl} — {unit_cnt} syllabus unit(s), {doc_cnt} document(s)")
+                            for sd in subj['docs'][:3]:
+                                lines.append(f"   - [{sd['name']}]({sd['url']})")
+                                dir_sources.append({
+                                    'name': sd['name'],
+                                    'source': sd['name'],
+                                    'doc_id': sd['id'],
+                                    'url': sd['url'],
+                                    'score': 0.9,
+                                })
+                        lines.append(
+                            f"\n---\n**Would you like notes/materials for all subjects or a specific one?**\n"
+                            f"- Reply with a **subject name or code** (for example, `{ov['subjects'][0]['subject']}`), OR\n"
+                            f"- Reply **`all`** to get a combined overview of **all Semester {sem_num} subjects**."
+                        )
+                        chooser_msg = "\n".join(lines)
+                        assistant_msg = ChatHistory(
+                            session_id=session['chat_session_id'],
+                            student_id=student.id,
+                            conversation_id=conv_id,
+                            role='assistant',
+                            content=chooser_msg,
+                            sources_json=json.dumps(dir_sources),
+                            created_at=datetime.utcnow()
+                        )
+                        db.session.add(assistant_msg)
+                        db.session.commit()
+                        return jsonify({
+                            'response': chooser_msg,
+                            'sources': dir_sources,
+                            'message_id': assistant_msg.id,
+                            'conversation_id': conv_id,
+                            'conversation_title': conv_title,
+                            'wants_pdf': False,
+                            'wants_pptx': False,
+                        })
+
             # If user is asking about a curriculum topic rather than portal logistics or syllabus list, try syllabus-first matching
-            if not portal_sources and not intent.get('is_syllabus_request'):
+            if not wants_all_sem and not portal_sources and not intent.get('is_syllabus_request'):
                 try:
                     from ai.syllabus_rag import match_syllabus_topic, retrieve_subject_notes
                     syllabus_match = match_syllabus_topic(resolved_query)
@@ -661,7 +895,7 @@ def chat():
                 except Exception as sym_err:
                     print("Syllabus matching fallback warning:", sym_err)
 
-            if route != 'syllabus_rag':
+            if not wants_all_sem and route != 'syllabus_rag':
                 if notes_mode:
                     doc_context, doc_sources, doc_relevance = retrieve_context_with_meta(
                         resolved_query, top_k=10, exclude_syllabus=True

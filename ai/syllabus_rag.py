@@ -605,3 +605,116 @@ def retrieve_subject_notes(query, syllabus_match, top_k=6):
     max_score = top_scored[0][0]
     rel = "high" if (max_score >= 0.62 and len(ctx_parts) >= 1) else "partial"
     return "\n\n".join(ctx_parts), sources, rel
+
+
+def get_semester_overview(semester):
+    """
+    Returns a structured overview of all subjects, course codes, units, and indexed
+    documents (notes, practicals, assignments) available for a given BCA semester ('1'..'6').
+    """
+    sem = str(semester).strip()
+    topics = SyllabusTopic.query.filter_by(semester=sem).order_by(SyllabusTopic.subject.asc(), SyllabusTopic.unit_number.asc()).all()
+    docs = Document.query.filter(
+        Document.student_id.is_(None),
+        Document.status == "processed",
+        Document.semester == sem,
+    ).order_by(Document.subject.asc(), Document.original_name.asc()).all()
+
+    subjects_map = {}
+    for t in topics:
+        sk = t.subject_key or re.sub(r"[^a-z0-9]+", "_", (t.subject or "").lower()).strip("_")
+        entry = subjects_map.setdefault(sk, {
+            "subject": t.subject,
+            "subject_key": sk,
+            "course_code": t.course_code or "",
+            "units": [],
+            "docs": [],
+        })
+        if t.course_code and not entry["course_code"]:
+            entry["course_code"] = t.course_code
+        u_lbl = f"Unit {t.unit_number}: {t.unit_title}" if t.unit_number else t.unit_title
+        if u_lbl and u_lbl not in entry["units"]:
+            entry["units"].append(u_lbl)
+
+    for d in docs:
+        if (d.doc_type or "") == "syllabus":
+            continue
+        subj_name = d.subject or "General Semester Materials"
+        sk = re.sub(r"[^a-z0-9]+", "_", subj_name.lower()).strip("_")
+        entry = subjects_map.setdefault(sk, {
+            "subject": subj_name,
+            "subject_key": sk,
+            "course_code": "",
+            "units": [],
+            "docs": [],
+        })
+        entry["docs"].append({
+            "id": d.id,
+            "name": d.original_name,
+            "doc_type": d.doc_type or "notes",
+            "unit": d.unit or "",
+            "url": f"/ai/document/{d.id}",
+        })
+
+    # Attach matching docs to SyllabusTopic entries when Document.subject was tagged more broadly (e.g. 'AI' or course code)
+    all_non_syl_docs = [d for d in docs if (d.doc_type or "") != "syllabus"]
+    subjects_list = sorted(subjects_map.values(), key=lambda x: x["subject"])
+    return {
+        "semester": sem,
+        "subjects": subjects_list,
+        "total_docs": len(all_non_syl_docs),
+    }
+
+
+def retrieve_all_semester_notes(semester, query="", top_k=10):
+    """
+    Retrieves representative study notes and practical/project materials across ALL
+    subjects in the requested semester when the user chooses 'all'.
+    Returns: (context_text, sources, relevance_level)
+    """
+    sem = str(semester).strip()
+    docs = Document.query.filter(
+        Document.student_id.is_(None),
+        Document.status == "processed",
+        Document.semester == sem,
+    ).order_by(Document.subject.asc(), Document.unit.asc(), Document.id.asc()).all()
+
+    non_syl = [d for d in docs if (d.doc_type or "") != "syllabus"] or docs
+    if not non_syl:
+        return "", [], "none"
+
+    # Pick up to 2 representative docs per subject so every subject in the semester is covered
+    by_subj = {}
+    for d in non_syl:
+        key = d.subject or "General"
+        by_subj.setdefault(key, []).append(d)
+
+    selected_docs = []
+    for key in sorted(by_subj.keys()):
+        selected_docs.extend(by_subj[key][:2])
+    selected_docs = selected_docs[:top_k]
+
+    ctx_parts = []
+    sources = []
+    for d in selected_docs:
+        ch = DocumentChunk.query.filter_by(document_id=d.id).order_by(DocumentChunk.chunk_index.asc()).first()
+        if not ch:
+            continue
+        cleaned = clean_extracted_text(ch.content)
+        ctx_parts.append(
+            f"[Semester {d.semester} | Subject: {d.subject or 'General'} | Unit: {d.unit or 'N/A'} | Source: {d.original_name}]\n{cleaned[:950]}"
+        )
+        sources.append({
+            "name": d.original_name,
+            "source": d.original_name,
+            "doc_id": d.id,
+            "url": f"/ai/document/{d.id}",
+            "score": 0.85,
+            "semester": d.semester,
+            "subject": d.subject,
+            "unit": d.unit,
+        })
+
+    if not ctx_parts:
+        return "", [], "none"
+    return "\n\n".join(ctx_parts), sources, "high"

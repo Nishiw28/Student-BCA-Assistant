@@ -736,6 +736,9 @@
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#kbModal">
           <i class="fas fa-book-open me-1"></i><span class="d-none d-sm-inline">Sources</span> ({{ indexed_docs|length }})
         </button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#connectorsModal" title="Open Canva, Google Slides & Portal Connectors">
+          <i class="fas fa-plug me-1"></i><span class="d-none d-sm-inline">Connectors</span>
+        </button>
         <button type="button" id="clearChatBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete current conversation">
           <i class="fas fa-trash-alt me-1"></i><span class="d-none d-sm-inline">Clear</span>
         </button>
@@ -872,6 +875,66 @@
           {% else %}
           <div class="text-center text-muted py-4 small">No documents uploaded yet.</div>
           {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Connectors & App Integrations Modal -->
+<div class="modal fade" id="connectorsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-light">
+        <h6 class="modal-title fw-bold text-primary"><i class="fas fa-plug me-2"></i>Workspace Connectors &amp; Export Integrations</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fas fa-palette text-info me-2"></i>Canva Presentations</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">PPTX Import Ready</span>
+              </div>
+              <p class="small text-muted mb-3">Generate slides with <strong>Download PPT</strong>, then import the <code>.pptx</code> file into Canva to apply custom themes and animations.</p>
+              <a href="https://www.canva.com/create/presentations/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary w-100">Open Canva <i class="fas fa-external-link-alt ms-1"></i></a>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fab fa-google-drive text-warning me-2"></i>Google Slides / Docs</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">PPTX &amp; PDF Ready</span>
+              </div>
+              <p class="small text-muted mb-3">Export any answer as <strong>PPT</strong> or <strong>PDF</strong> and open/import it directly in Google Slides or Google Docs for cloud editing.</p>
+              <a href="https://docs.google.com/presentation/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary w-100">Open Google Slides <i class="fas fa-external-link-alt ms-1"></i></a>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fab fa-github text-dark me-2"></i>GitHub Repository</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Connected</span>
+              </div>
+              <p class="small text-muted mb-3">Source code, deployment config, and documentation for Student BCA Assistant.</p>
+              <a href="https://github.com/Nishiw28/Student-BCA-Assistant" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary w-100">View on GitHub <i class="fas fa-external-link-alt ms-1"></i></a>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fas fa-university text-primary me-2"></i>NCSC Official Portal</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Verified</span>
+              </div>
+              <p class="small text-muted mb-3">Official college notices, VNSGU circulars, and GCAS admission links.</p>
+              <a href="https://www.narmadacollege.ac.in/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary w-100">Visit NCSC Website <i class="fas fa-external-link-alt ms-1"></i></a>
+            </div>
+          </div>
+        </div>
+        <div class="alert alert-light border small text-muted mt-3 mb-0">
+          <i class="fas fa-info-circle me-1 text-primary"></i>
+          <strong>Note:</strong> Direct live OAuth sync (like Canva Connect API or Google Drive auto-save) requires registered developer OAuth keys; the built-in <strong>Download PPT / PDF</strong> + import workflow works immediately without extra sign-in.
         </div>
       </div>
     </div>
@@ -1358,11 +1421,15 @@ async function sendMessage(message) {
     const data = await res.json();
     typingIndicator.style.display = 'none';
     if (res.ok && data.response) {
-      if (data.conversation_id) activeConversationId = data.conversation_id;
+      if (data.conversation_id) {
+        activeConversationId = data.conversation_id;
+        try { history.replaceState(null, '', `/?chat=${data.conversation_id}`); } catch (e) {}
+      }
       const msgRow = appendMessage('assistant', data.response, data.sources || [], data.context_preview || '', data.message_id || null);
       if (data.conversation_id && !document.getElementById(`convItem${data.conversation_id}`)) {
         addSidebarConvItem(data.conversation_id, data.conversation_title || message);
       }
+      backupConversationsLocally();
       if (data.wants_pdf && msgRow) {
         const pdfBtn = msgRow.querySelector('.feedback-btn[title*="PDF"]');
         if (pdfBtn) {
@@ -1487,6 +1554,46 @@ const clearChatBtn = document.getElementById('clearChatBtn');
 if (clearChatBtn) clearChatBtn.addEventListener('click', resetChatSession);
 const newChatBtn = document.getElementById('newChatBtn');
 if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
+
+const SIGNED_IN_EMAIL = {{ (student_user.email if student_user else '')|tojson }};
+const HAS_SERVER_CONVS = {{ (conversations|length if conversations else 0)|tojson }};
+
+async function backupConversationsLocally() {
+  if (!SIGNED_IN_EMAIL) return;
+  try {
+    const res = await fetch('/ai/conversations/export');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.conversations && data.conversations.length > 0) {
+        localStorage.setItem(`bca_chat_backup_${SIGNED_IN_EMAIL}`, JSON.stringify(data.conversations));
+      }
+    }
+  } catch (e) {}
+}
+
+(async function syncOrRestoreConversations() {
+  if (!SIGNED_IN_EMAIL) return;
+  const key = `bca_chat_backup_${SIGNED_IN_EMAIL}`;
+  if (HAS_SERVER_CONVS > 0) {
+    backupConversationsLocally();
+  } else {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved) && saved.length > 0) {
+          const res = await fetch('/ai/conversations/restore', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversations: saved })
+          });
+          const out = await res.json();
+          if (out.restored > 0) location.reload();
+        }
+      }
+    } catch (e) {}
+  }
+})();
 </script>
 </body>
 </html>

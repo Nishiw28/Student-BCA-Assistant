@@ -616,9 +616,9 @@ def extract_subject_intent(query):
             aliases.extend(info['aliases'])
             sem_hint = sem_hint or info['sem']
 
-    m_sem = re.search(r'\bsem(?:ester)?\s*[-:.]?\s*0?([1-6])\b', ql)
+    m_sem = re.search(r'\bsem(?:ester)?\s*[-:.]?\s*0?([1-6])\b|\b([1-6])(?:st|nd|rd|th)?\s*sem(?:ester)?\b', ql)
     if m_sem:
-        sem_hint = m_sem.group(1)
+        sem_hint = m_sem.group(1) or m_sem.group(2)
 
     m_unit = re.search(r'\b(?:unit|chapter|chap|ch)\s*[-:.]?\s*(\d+)\b', ql)
     requested_unit = m_unit.group(1) if m_unit else None
