@@ -736,8 +736,8 @@
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#kbModal">
           <i class="fas fa-book-open me-1"></i><span class="d-none d-sm-inline">Sources</span> ({{ indexed_docs|length }})
         </button>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#connectorsModal" title="Open Canva, Google Slides & Portal Connectors">
-          <i class="fas fa-plug me-1"></i><span class="d-none d-sm-inline">Connectors</span>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#connectorsModal" title="Connect GitHub, ArXiv, Web URL & Canva Design Mode">
+          <i class="fas fa-plug me-1"></i><span class="d-none d-sm-inline">Connectors</span> <span id="connectorsActiveBadge" class="badge bg-primary ms-1 d-none">0</span>
         </button>
         <button type="button" id="clearChatBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete current conversation">
           <i class="fas fa-trash-alt me-1"></i><span class="d-none d-sm-inline">Clear</span>
@@ -881,60 +881,68 @@
   </div>
 </div>
 
-<!-- Connectors & App Integrations Modal -->
+<!-- Live Workspace Connectors Modal -->
 <div class="modal fade" id="connectorsModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content border-0 shadow">
       <div class="modal-header bg-light">
-        <h6 class="modal-title fw-bold text-primary"><i class="fas fa-plug me-2"></i>Workspace Connectors &amp; Export Integrations</h6>
+        <h6 class="modal-title fw-bold text-primary"><i class="fas fa-plug me-2"></i>Live Workspace Connectors (AI Context &amp; Tools)</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
+        <p class="small text-muted mb-3">Enable connectors below so the chatbot reads live context from your GitHub repo, research papers, or public web docs while answering your questions.</p>
         <div class="row g-3">
           <div class="col-md-6">
             <div class="border rounded-3 p-3 h-100 bg-white">
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fas fa-palette text-info me-2"></i>Canva Presentations</span>
-                <span class="badge bg-success-subtle text-success border border-success-subtle">PPTX Import Ready</span>
+                <span class="fw-bold text-dark"><i class="fab fa-github text-dark me-2"></i>GitHub Repo Reader</span>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" id="connGithubEnabled">
+                </div>
               </div>
-              <p class="small text-muted mb-3">Generate slides with <strong>Download PPT</strong>, then import the <code>.pptx</code> file into Canva to apply custom themes and animations.</p>
+              <p class="small text-muted mb-2">Fetches live README, file structure, and code context for project help &amp; suggestions.</p>
+              <input type="text" id="connGithubRepo" class="form-control form-control-sm" placeholder="owner/repo (e.g. Nishiw28/Student-BCA-Assistant)" value="Nishiw28/Student-BCA-Assistant">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fas fa-globe text-primary me-2"></i>Public Web / Doc URL</span>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" id="connUrlEnabled">
+                </div>
+              </div>
+              <p class="small text-muted mb-2">Reads live text from any public documentation, article, or college circular link.</p>
+              <input type="url" id="connUrlTarget" class="form-control form-control-sm" placeholder="https://example.com/article-or-docs">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fas fa-graduation-cap text-success me-2"></i>ArXiv Research Papers</span>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" id="connArxivEnabled">
+                </div>
+              </div>
+              <p class="small text-muted mb-0">Automatically pulls peer-reviewed AI/CS paper abstracts &amp; citations from ArXiv for academic queries.</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded-3 p-3 h-100 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-dark"><i class="fas fa-palette text-info me-2"></i>Canva Visual Slide Mode</span>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" id="connCanvaMode">
+                </div>
+              </div>
+              <p class="small text-muted mb-2">Generates slide layouts + visual/palette hints ready for <strong>Download PPT</strong> &amp; Canva import.</p>
               <button type="button" onclick="downloadLatestPptAndOpen('https://www.canva.com/create/presentations/')" class="btn btn-sm btn-outline-primary w-100">Download Latest PPT &amp; Open Canva <i class="fas fa-external-link-alt ms-1"></i></button>
             </div>
           </div>
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fab fa-google-drive text-warning me-2"></i>Google Slides / Docs</span>
-                <span class="badge bg-success-subtle text-success border border-success-subtle">PPTX &amp; PDF Ready</span>
-              </div>
-              <p class="small text-muted mb-3">Export any answer as <strong>PPT</strong> or <strong>PDF</strong> and open/import it directly in Google Slides or Google Docs for cloud editing.</p>
-              <a href="https://docs.google.com/presentation/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary w-100">Open Google Slides <i class="fas fa-external-link-alt ms-1"></i></a>
-            </div>
-          </div>
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fab fa-github text-dark me-2"></i>GitHub Repository</span>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Connected</span>
-              </div>
-              <p class="small text-muted mb-3">Source code, deployment config, and documentation for Student BCA Assistant.</p>
-              <a href="https://github.com/Nishiw28/Student-BCA-Assistant" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary w-100">View on GitHub <i class="fas fa-external-link-alt ms-1"></i></a>
-            </div>
-          </div>
-          <div class="col-md-6">
-            <div class="border rounded-3 p-3 h-100 bg-white">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark"><i class="fas fa-university text-primary me-2"></i>NCSC Official Portal</span>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Verified</span>
-              </div>
-              <p class="small text-muted mb-3">Official college notices, VNSGU circulars, and GCAS admission links.</p>
-              <a href="https://www.narmadacollege.ac.in/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary w-100">Visit NCSC Website <i class="fas fa-external-link-alt ms-1"></i></a>
-            </div>
-          </div>
         </div>
-        <div class="alert alert-light border small text-muted mt-3 mb-0">
-          <i class="fas fa-info-circle me-1 text-primary"></i>
-          <strong>Note:</strong> Direct live OAuth sync (like Canva Connect API or Google Drive auto-save) requires registered developer OAuth keys; the built-in <strong>Download PPT / PDF</strong> + import workflow works immediately without extra sign-in.
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+          <span class="small text-success fw-semibold d-none" id="connectorsSavedMsg"><i class="fas fa-check-circle me-1"></i>Connectors updated!</span>
+          <button type="button" class="btn btn-primary btn-sm ms-auto px-4" onclick="saveConnectors()"><i class="fas fa-save me-1"></i>Save &amp; Activate</button>
         </div>
       </div>
     </div>
@@ -1411,7 +1419,7 @@ async function sendMessage(message) {
   scrollToBottom();
 
   try {
-    const payload = { message, doc_ids: activeAttachedDocIds };
+    const payload = { message, doc_ids: activeAttachedDocIds, connectors: getActiveConnectors() };
     if (activeConversationId) payload.conversation_id = activeConversationId;
     const res = await fetch('/ai/chat', {
       method: 'POST',
@@ -1562,6 +1570,56 @@ async function downloadLatestPptAndOpen(targetUrl) {
   }
   window.open(targetUrl, '_blank', 'noopener');
 }
+
+function getActiveConnectors() {
+  try {
+    return JSON.parse(localStorage.getItem('bca_active_connectors') || '{}') || {};
+  } catch (e) { return {}; }
+}
+
+function updateConnectorsBadge(cfg) {
+  const badge = document.getElementById('connectorsActiveBadge');
+  if (!badge) return;
+  const count = ['github_enabled', 'url_enabled', 'arxiv_enabled', 'canva_mode'].filter(k => !!cfg[k]).length;
+  badge.textContent = count;
+  badge.classList.toggle('d-none', count === 0);
+}
+
+async function saveConnectors() {
+  const cfg = {
+    github_enabled: !!document.getElementById('connGithubEnabled')?.checked,
+    github_repo: (document.getElementById('connGithubRepo')?.value || '').trim(),
+    url_enabled: !!document.getElementById('connUrlEnabled')?.checked,
+    url_target: (document.getElementById('connUrlTarget')?.value || '').trim(),
+    arxiv_enabled: !!document.getElementById('connArxivEnabled')?.checked,
+    canva_mode: !!document.getElementById('connCanvaMode')?.checked,
+  };
+  localStorage.setItem('bca_active_connectors', JSON.stringify(cfg));
+  updateConnectorsBadge(cfg);
+  try {
+    await fetch('/ai/connectors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cfg),
+    });
+  } catch (e) {}
+  const msg = document.getElementById('connectorsSavedMsg');
+  if (msg) {
+    msg.classList.remove('d-none');
+    setTimeout(() => msg.classList.add('d-none'), 2200);
+  }
+}
+
+(function initConnectorsUI() {
+  const cfg = getActiveConnectors();
+  if (document.getElementById('connGithubEnabled')) document.getElementById('connGithubEnabled').checked = !!cfg.github_enabled;
+  if (document.getElementById('connGithubRepo') && cfg.github_repo) document.getElementById('connGithubRepo').value = cfg.github_repo;
+  if (document.getElementById('connUrlEnabled')) document.getElementById('connUrlEnabled').checked = !!cfg.url_enabled;
+  if (document.getElementById('connUrlTarget') && cfg.url_target) document.getElementById('connUrlTarget').value = cfg.url_target;
+  if (document.getElementById('connArxivEnabled')) document.getElementById('connArxivEnabled').checked = !!cfg.arxiv_enabled;
+  if (document.getElementById('connCanvaMode')) document.getElementById('connCanvaMode').checked = !!cfg.canva_mode;
+  updateConnectorsBadge(cfg);
+})();
 
 const SIGNED_IN_EMAIL = {{ (student_user.email if student_user else '')|tojson }};
 const HAS_SERVER_CONVS = {{ (conversations|length if conversations else 0)|tojson }};

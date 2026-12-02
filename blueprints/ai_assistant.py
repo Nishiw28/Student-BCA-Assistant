@@ -117,11 +117,11 @@ def index():
     return render_chat_desk()
 
 def _dedupe_chunks_text(chunks):
-    """Joins DocumentChunk rows while removing repeated overlap boundaries."""
+    """Joins DocumentChunk rows while preserving line breaks and removing repeated overlap boundaries."""
     from ai.rag import clean_extracted_text
     merged = []
     for ch in chunks:
-        part = re.sub(r'\s+', ' ', clean_extracted_text(ch.content or "")).strip()
+        part = re.sub(r'[ \t]+', ' ', clean_extracted_text(ch.content or "")).strip()
         if not part:
             continue
         if merged:
@@ -139,9 +139,9 @@ def _dedupe_chunks_text(chunks):
 
 
 def _format_raw_doc_markdown(text_body):
-    """Structures squished assignment/code chunks into readable headings and Python code blocks."""
+    """Structures squished assignment/code or theory chunks into headings, bullets, numbered lists, and code blocks."""
     txt = text_body or ""
-    # Split common program / example headers into clear Markdown headings
+    # 1. Structure programming assignments if 'Program to ...' style blocks exist
     hdr_pat = (
         r'(?<!\n)\s*('
         r'Program\s+to\s+[^.:\n]{4,90}[.:]'
@@ -150,28 +150,47 @@ def _format_raw_doc_markdown(text_body):
         r'|TextBlob(?=\s+import\b)'
         r')'
     )
-    txt = re.sub(hdr_pat, r'\n\n## \1\n\n```python\n', txt, flags=re.IGNORECASE)
-    parts = re.split(r'(\n\n## [^\n]+\n\n```python\n)', txt)
-    if len(parts) > 1:
-        rebuilt = [parts[0]]
-        for i in range(1, len(parts), 2):
-            hdr = parts[i]
-            body = parts[i + 1] if i + 1 < len(parts) else ""
-            # Break inline comments and common Python statements onto separate lines
-            body = re.sub(r'\s*(#[^\n]{3,65}?)\s+(?=[a-zA-Z_%])', r'\n\1\n', body)
-            body = re.sub(
-                r'\s+(%pip\s+|import\s+|from\s+[a-zA-Z0-9_.]+\s+import\s+|def\s+[a-zA-Z0-9_]+\s*\(|'
-                r'class\s+[A-Z]|return\s+|print\s*\(|with\s+open\s*\(|for\s+[a-zA-Z_][a-zA-Z0-9_,\s]*\s+in\s+|'
-                r'if\s*\(?[a-zA-Z_]|elif\s*\(?[a-zA-Z_]|else\s*:|'
-                r'plt\.|st\.|gr\.|model\.|df\[|df\.|train_images\s*=|test_images\s*=|'
-                r'loss\s*=|vectorizer\s*=|data\s*=|X\s*=|y\s*=|sia\s*=|iface\s*=|demo\s*=|classifier\s*=)',
-                r'\n\1',
-                body,
-            )
-            rebuilt.append(hdr + body.strip() + "\n```\n")
-        txt = "\n".join(rebuilt)
-    txt = re.sub(r'```\s*```python', '', txt)
-    return txt.strip()
+    if re.search(hdr_pat, txt, flags=re.IGNORECASE):
+        txt = re.sub(hdr_pat, r'\n\n## \1\n\n```python\n', txt, flags=re.IGNORECASE)
+        parts = re.split(r'(\n\n## [^\n]+\n\n```python\n)', txt)
+        if len(parts) > 1:
+            rebuilt = [parts[0]]
+            for i in range(1, len(parts), 2):
+                hdr = parts[i]
+                body = parts[i + 1] if i + 1 < len(parts) else ""
+                body = re.sub(r'\s*(#[^\n]{3,65}?)\s+(?=[a-zA-Z_%])', r'\n\1\n', body)
+                body = re.sub(
+                    r'\s+(%pip\s+|import\s+|from\s+[a-zA-Z0-9_.]+\s+import\s+|def\s+[a-zA-Z0-9_]+\s*\(|'
+                    r'class\s+[A-Z]|return\s+|print\s*\(|with\s+open\s*\(|for\s+[a-zA-Z_][a-zA-Z0-9_,\s]*\s+in\s+|'
+                    r'if\s*\(?[a-zA-Z_]|elif\s*\(?[a-zA-Z_]|else\s*:|'
+                    r'plt\.|st\.|gr\.|model\.|df\[|df\.|train_images\s*=|test_images\s*=|'
+                    r'loss\s*=|vectorizer\s*=|data\s*=|X\s*=|y\s*=|sia\s*=|iface\s*=|demo\s*=|classifier\s*=)',
+                    r'\n\1',
+                    body,
+                )
+                rebuilt.append(hdr + body.strip() + "\n```\n")
+            txt = "\n".join(rebuilt)
+        txt = re.sub(r'```\s*```python', '', txt)
+        return txt.strip()
+
+    # 2. Structure squished theory/notes text into readable headings, numbered lists, and bullets
+    txt = re.sub(r'\s+(\d{1,2}\.\s+[A-Z])', r'\n\1', txt)
+    txt = re.sub(r'(?<=[.!?])\s+([A-Z][A-Za-z0-9\s\-/()]{2,45}\s*:\s+[A-Z])', r'\n- **\1', txt)
+    txt = re.sub(r'\n-\s+\*\*([^*:\n]{2,45})\s*:\s*', r'\n- **\1:** ', txt)
+    # Break long paragraphs into crisp bullet/paragraph chunks every 3 sentences
+    out_lines = []
+    for line in txt.splitlines():
+        ls = line.strip()
+        if not ls:
+            continue
+        if len(ls) > 420 and not re.match(r'^(?:#|\d+\.|-|\*)', ls):
+            sents = re.split(r'(?<=[.!?])\s+(?=[A-Z])', ls)
+            for idx_s in range(0, len(sents), 3):
+                out_lines.append(" ".join(sents[idx_s:idx_s + 3]))
+                out_lines.append("")
+        else:
+            out_lines.append(ls)
+    return "\n".join(out_lines).strip()
 
 
 @ai_bp.route('/document/<int:doc_id>')
@@ -197,7 +216,25 @@ def view_document(doc_id):
     if request.args.get('download') == 'pdf':
         if not chunks and disk_folder and (doc.file_type or '').lower() == 'pdf':
             return send_from_directory(disk_folder, doc.filename, as_attachment=True, download_name=doc.original_name)
-        text_body = _format_raw_doc_markdown(_dedupe_chunks_text(chunks)) if chunks else "No extracted text available for this document."
+        raw_deduped = _dedupe_chunks_text(chunks) if chunks else "No extracted text available for this document."
+        text_body = _format_raw_doc_markdown(raw_deduped)
+        # If this is a prose/theory document (not raw code) without clear headings/diagrams yet, structure via AI
+        if chunks and "```python" not in text_body and len(raw_deduped) <= 7500:
+            try:
+                from ai.grok_client import get_grok_response
+                fmt_prompt = (
+                    "Reformat ONLY the provided study document text into clean, exam-ready Markdown notes with:\n"
+                    "- Clear '##' and '###' headings\n"
+                    "- Concise bullet points ('-') and numbered steps ('1.', '2.')\n"
+                    "- Bold key terms\n"
+                    "- A simple ```mermaid flowchart TD diagram if the topic describes a process/algorithm\n"
+                    "Preserve all facts accurately without inventing external content."
+                )
+                ai_md, ai_err = get_grok_response(fmt_prompt, raw_deduped, [], route="general_ai")
+                if ai_md and not ai_err and len(ai_md) > 120:
+                    text_body = ai_md
+            except Exception:
+                pass
         from ai.pdf_exporter import generate_notes_pdf
         pdf_buf, pdf_name = generate_notes_pdf(text_body, title=doc.original_name)
         return send_file(pdf_buf, mimetype='application/pdf', as_attachment=True, download_name=pdf_name)
@@ -616,6 +653,27 @@ def restore_student_conversations():
         session['conversation_id'] = conv.id
     db.session.commit()
     return jsonify({'restored': restored})
+
+
+@ai_bp.route('/connectors', methods=['GET', 'POST'])
+def manage_connectors():
+    """Gets or updates active workspace connectors (GitHub, ArXiv, Web URL, Canva Mode) in session."""
+    student = _get_current_student()
+    if not student:
+        return jsonify({'error': 'Authentication required.'}), 401
+    if request.method == 'GET':
+        return jsonify({'connectors': session.get('connectors', {})})
+    data = request.get_json() or {}
+    cfg = {
+        'github_enabled': bool(data.get('github_enabled')),
+        'github_repo': (data.get('github_repo') or '').strip()[:160],
+        'arxiv_enabled': bool(data.get('arxiv_enabled')),
+        'url_enabled': bool(data.get('url_enabled')),
+        'url_target': (data.get('url_target') or '').strip()[:300],
+        'canva_mode': bool(data.get('canva_mode')),
+    }
+    session['connectors'] = cfg
+    return jsonify({'success': True, 'connectors': cfg})
 
 @ai_bp.route('/conversations/new', methods=['POST'])
 def new_conversation():
@@ -1053,6 +1111,34 @@ def chat():
                     'url': cit.get('url', ''),
                     'score': 0.85,
                 })
+
+        # 3F. Live Workspace Connectors (GitHub Repo, Public URL Reader, ArXiv Papers, Canva Slide Mode)
+        active_connectors = data.get('connectors') or session.get('connectors') or {}
+        if isinstance(active_connectors, dict):
+            if active_connectors.get('canva_mode'):
+                format_info['canva_mode'] = True
+            from ai.connectors import fetch_github_repo_context, fetch_arxiv_context, fetch_url_reader_context
+            conn_blocks = []
+            if active_connectors.get('github_enabled') and active_connectors.get('github_repo'):
+                gh_ctx, gh_cit = fetch_github_repo_context(active_connectors['github_repo'])
+                if gh_ctx:
+                    conn_blocks.append(gh_ctx)
+                if gh_cit:
+                    all_sources.append(gh_cit)
+            if active_connectors.get('url_enabled') and active_connectors.get('url_target'):
+                u_ctx, u_cit = fetch_url_reader_context(active_connectors['url_target'])
+                if u_ctx:
+                    conn_blocks.append(u_ctx)
+                if u_cit:
+                    all_sources.append(u_cit)
+            if active_connectors.get('arxiv_enabled'):
+                ax_ctx, ax_cits = fetch_arxiv_context(resolved_query, max_results=3)
+                if ax_ctx:
+                    conn_blocks.append(ax_ctx)
+                for ac in ax_cits:
+                    all_sources.append(ac)
+            if conn_blocks:
+                combined_context = (combined_context + "\n\n" + "\n\n".join(conn_blocks)).strip()
 
         # Special guard: if web_search route failed to fetch any live info, don't let LLM guess current facts
         if route == 'web_search' and not web_context:

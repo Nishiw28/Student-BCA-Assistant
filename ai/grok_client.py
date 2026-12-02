@@ -317,6 +317,8 @@ def get_grok_response(
             fmt_hints.append("Show Given Data, Formula, Step-by-Step Calculation, and Final Answer clearly.")
         if format_info.get("wants_pptx"):
             fmt_hints.append("PRESENTATION / SLIDE MODE: Structure the answer into 6-10 clear slide sections using '## Slide Title' headings with 3-5 concise bullet points per section so it exports cleanly to PowerPoint (.pptx).")
+        if format_info.get("canva_mode"):
+            fmt_hints.append("CANVA VISUAL CONNECTOR: Include concise slide copy plus brief visual/layout hints (suggested color palette, diagram/icon placement) for Canva/PPTX design.")
         if fmt_hints:
             messages.append({"role": "system", "content": "FORMAT REQUIREMENTS: " + " ".join(fmt_hints)})
 
