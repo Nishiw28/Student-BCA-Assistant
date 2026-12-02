@@ -141,20 +141,35 @@ def _dedupe_chunks_text(chunks):
 def _format_raw_doc_markdown(text_body):
     """Structures squished assignment/code chunks into readable headings and Python code blocks."""
     txt = text_body or ""
-    # Split 'Program to ...' / 'Gradio ...:' / 'Hugging face example:' into clear Markdown headings
-    txt = re.sub(r'(?<!\n)\s*(Program\s+to\s+[^.:\n]{4,80}[.:])', r'\n\n## \1\n\n```python\n', txt)
-    # Close any open code block before next heading or at end
+    # Split common program / example headers into clear Markdown headings
+    hdr_pat = (
+        r'(?<!\n)\s*('
+        r'Program\s+to\s+[^.:\n]{4,90}[.:]'
+        r'|Gradio\s+(?:and|with|example)[^:\n]{0,50}:'
+        r'|Hugging\s*face\s+example\s*:'
+        r'|TextBlob(?=\s+import\b)'
+        r')'
+    )
+    txt = re.sub(hdr_pat, r'\n\n## \1\n\n```python\n', txt, flags=re.IGNORECASE)
     parts = re.split(r'(\n\n## [^\n]+\n\n```python\n)', txt)
     if len(parts) > 1:
         rebuilt = [parts[0]]
         for i in range(1, len(parts), 2):
             hdr = parts[i]
             body = parts[i + 1] if i + 1 < len(parts) else ""
-            # Add clean newlines before common Python statement starters
-            body = re.sub(r'\s+(%pip\s+|import\s+|from\s+[a-zA-Z0-9_.]+\s+import\s+|def\s+[a-zA-Z0-9_]+\s*\(|class\s+[A-Z]|#\s*---|#\s*Step\s+\d+|plt\.|st\.|model\.|iface\s*=|demo\s*=|if\s+st\.button|if\s+__name__)', r'\n\1', body)
+            # Break inline comments and common Python statements onto separate lines
+            body = re.sub(r'\s*(#[^\n]{3,65}?)\s+(?=[a-zA-Z_%])', r'\n\1\n', body)
+            body = re.sub(
+                r'\s+(%pip\s+|import\s+|from\s+[a-zA-Z0-9_.]+\s+import\s+|def\s+[a-zA-Z0-9_]+\s*\(|'
+                r'class\s+[A-Z]|return\s+|print\s*\(|with\s+open\s*\(|for\s+[a-zA-Z_][a-zA-Z0-9_,\s]*\s+in\s+|'
+                r'if\s*\(?[a-zA-Z_]|elif\s*\(?[a-zA-Z_]|else\s*:|'
+                r'plt\.|st\.|gr\.|model\.|df\[|df\.|train_images\s*=|test_images\s*=|'
+                r'loss\s*=|vectorizer\s*=|data\s*=|X\s*=|y\s*=|sia\s*=|iface\s*=|demo\s*=|classifier\s*=)',
+                r'\n\1',
+                body,
+            )
             rebuilt.append(hdr + body.strip() + "\n```\n")
         txt = "\n".join(rebuilt)
-    # Clean up any accidental double fences
     txt = re.sub(r'```\s*```python', '', txt)
     return txt.strip()
 

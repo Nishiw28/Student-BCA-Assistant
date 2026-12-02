@@ -13,6 +13,7 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE
+from lxml import etree
 
 from ai.pdf_exporter import _sanitize_pdf_text
 
@@ -146,6 +147,23 @@ def _set_bg(slide, color):
     bg.line.fill.background()
 
 
+def _add_slide_transition(slide, kind="fade", speed="med"):
+    """Adds smooth PowerPoint OpenXML slide transition animation (<p:transition>)."""
+    p_ns = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    sld = slide._element
+    existing = sld.find(f"{{{p_ns}}}transition")
+    if existing is not None:
+        sld.remove(existing)
+    tr = etree.Element(f"{{{p_ns}}}transition", spd=speed, advClick="1")
+    if kind == "push":
+        etree.SubElement(tr, f"{{{p_ns}}}push", dir="r")
+    elif kind == "wipe":
+        etree.SubElement(tr, f"{{{p_ns}}}wipe", dir="r")
+    else:
+        etree.SubElement(tr, f"{{{p_ns}}}fade")
+    sld.append(tr)
+
+
 def _add_chrome(slide, title_text, slide_num, total_slides, section_tag="KEY INSIGHTS"):
     _set_bg(slide, CANVAS_BG)
 
@@ -265,6 +283,7 @@ def generate_notes_pptx(markdown_text, title=None, sources=None):
     # --- Slide 1: Executive Cover ---
     s1 = prs.slides.add_slide(blank)
     _set_bg(s1, DARK_NAVY)
+    _add_slide_transition(s1, kind="fade", speed="med")
 
     # Geometric right-side accent panel
     panel = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(9.9), Inches(0), Inches(3.433), Inches(7.5))
@@ -327,6 +346,7 @@ def generate_notes_pptx(markdown_text, title=None, sources=None):
     for idx, sl in enumerate(slides_data, start=2):
         slide = prs.slides.add_slide(blank)
         _add_chrome(slide, sl["title"], idx, total_slides, section_tag=f"SECTION {idx - 1:02d}")
+        _add_slide_transition(slide, kind="push" if idx % 2 == 0 else "fade", speed="med")
 
         bullets = sl["bullets"]
         has_tbl = bool(sl["table"])
@@ -414,6 +434,7 @@ def generate_notes_pptx(markdown_text, title=None, sources=None):
     if valid_sources:
         s_src = prs.slides.add_slide(blank)
         _add_chrome(s_src, "Verified References & Sources", total_slides, total_slides, section_tag="CITATIONS")
+        _add_slide_transition(s_src, kind="fade", speed="med")
         card = s_src.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65), Inches(1.38), Inches(12.03), Inches(5.45))
         card.fill.solid()
         card.fill.fore_color.rgb = CARD_BG

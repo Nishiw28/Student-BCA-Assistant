@@ -898,7 +898,7 @@
                 <span class="badge bg-success-subtle text-success border border-success-subtle">PPTX Import Ready</span>
               </div>
               <p class="small text-muted mb-3">Generate slides with <strong>Download PPT</strong>, then import the <code>.pptx</code> file into Canva to apply custom themes and animations.</p>
-              <a href="https://www.canva.com/create/presentations/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary w-100">Open Canva <i class="fas fa-external-link-alt ms-1"></i></a>
+              <button type="button" onclick="downloadLatestPptAndOpen('https://www.canva.com/create/presentations/')" class="btn btn-sm btn-outline-primary w-100">Download Latest PPT &amp; Open Canva <i class="fas fa-external-link-alt ms-1"></i></button>
             </div>
           </div>
           <div class="col-md-6">
@@ -1554,6 +1554,14 @@ const clearChatBtn = document.getElementById('clearChatBtn');
 if (clearChatBtn) clearChatBtn.addEventListener('click', resetChatSession);
 const newChatBtn = document.getElementById('newChatBtn');
 if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
+
+async function downloadLatestPptAndOpen(targetUrl) {
+  const pptBtns = document.querySelectorAll('.feedback-btn[title*="PPTX"]');
+  if (pptBtns.length > 0) {
+    pptBtns[pptBtns.length - 1].click();
+  }
+  window.open(targetUrl, '_blank', 'noopener');
+}
 
 const SIGNED_IN_EMAIL = {{ (student_user.email if student_user else '')|tojson }};
 const HAS_SERVER_CONVS = {{ (conversations|length if conversations else 0)|tojson }};
