@@ -516,9 +516,14 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
     if any(w in ql for w in ("weather", "temperature", "forecast")):
         return search_weather(clean_query)
 
-    # 2. Latest news / recent developments queries
-    if any(w in ql for w in ("latest", "news", "headlines", "recent developments", "current events", "trending")):
-        n_ctx, n_cits = search_news_rss(clean_query, max_results=max(max_results, 4))
+    # 2. Latest news / live markets / current events -> Google News RSS first
+    live_news_triggers = (
+        "latest", "news", "headlines", "recent developments", "current events", "trending",
+        "today", "stock", "share", "nifty", "sensex", "gold", "silver", "bitcoin", "crypto",
+        "price", "rate", "score", "match", "ipl", "election", "who won", "2026", "2027",
+    )
+    if any(w in ql for w in live_news_triggers):
+        n_ctx, n_cits = search_news_rss(clean_query, max_results=max(max_results, 5))
         if n_ctx:
             return n_ctx, n_cits
 
@@ -552,6 +557,16 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
         if news_ctx:
             snippets.append("RECENT_VERIFICATION:\n" + news_ctx)
             for c in news_cits[:2]:
+                if c["url"] not in seen_urls:
+                    seen_urls.add(c["url"])
+                    citations.append(c)
+
+    # 4. Universal Google News RSS fallback if DDG Instant + Wikipedia returned nothing
+    if not snippets:
+        n_ctx, n_cits = search_news_rss(clean_query, max_results=max(max_results, 5))
+        if n_ctx:
+            snippets.append(n_ctx)
+            for c in n_cits:
                 if c["url"] not in seen_urls:
                     seen_urls.add(c["url"])
                     citations.append(c)

@@ -44,7 +44,7 @@ UPLOADED_DOC_TRIGGERS = (
     "from this pdf", "from this doc", "from this ppt", "from this document", "summarize this", "summarise this",
     "explain this pdf", "explain this document", "explain this doc", "explain this ppt", "explain this", "read this",
     "read it", "main points", "key points", "isme kya", "isma", "issme", "ish doc", "iss doc", "ish pdf", "iss pdf", "ish ppt", "iss ppt",
-    "ish file", "iss file", "ma kya", "me kya", "kya hai", "kiska form", "kiske bare", "make notes from this", "notes from this",
+    "ish file", "iss file", "ma kya", "me kya", "kiska form", "kiske bare", "make notes from this", "notes from this",
     "in the document", "in this pdf", "in this doc", "mentioned in the document", "given in these notes",
 )
 
@@ -57,6 +57,9 @@ WEB_TIME_SENSITIVE_TRIGGERS = (
     "price", "cost of", "stock", "ranking", "rankings", "statistics",
     "latest version", "current version", "release date", "who is currently",
     "right now", "trending", "2026", "2027", "narendra modi", "bhupendra patel",
+    "abhi", "aaj", "live", "stock market", "share price", "highest earning", "top gainer",
+    "nifty", "sensex", "gold rate", "silver rate", "bitcoin", "crypto", "cricket", "score",
+    "match", "ipl", "election", "who won",
 )
 
 AMBIGUOUS_CM_PATTERNS = (
@@ -326,7 +329,8 @@ def route_query(query, conversation_history=None, active_uploaded_doc_ids=None):
         t in ql for t in ("project topic", "project topics", "project idea", "project ideas", "suggest me", "trending", "career roadmap")
     )
 
-    if is_college_query and not is_suggestion:
+    is_weather = any(w in ql for w in ("weather", "temperature", "forecast"))
+    if is_college_query and not is_suggestion and not is_weather:
         if is_time_sensitive and any(w in ql for w in ("event", "news", "latest", "notice", "circular")):
             route = "hybrid_college_web"
         else:

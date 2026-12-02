@@ -419,6 +419,13 @@ def _prepare_web_search_query(user_message):
         return 'best BCA computer science AI final year project ideas topics 2026'
     q_norm = re.sub(r'\bwht\b', 'what', q, flags=re.IGNORECASE)
     q_norm = re.sub(r'\babt\b', 'about', q_norm, flags=re.IGNORECASE)
+    # Strip Hinglish question fillers so live web/news search gets clean keywords
+    q_norm = re.sub(
+        r'\b(?:abhi|aaj|mei|mein|konsa|kaunsa|kon|kaun|kya|hai|hain|batao|bata|chal\s+raha|kitna|kitni|doh)\b',
+        ' ',
+        q_norm,
+        flags=re.IGNORECASE,
+    )
     # Remove document-reference filler when falling back to web search from an uploaded-doc query
     q_norm = re.sub(
         r'\b(?:from|in|of|using)\s+(?:my|the|this|attached|uploaded)?\s*(?:pdf|document|doc|file|notes|uploaded notes)\b',
