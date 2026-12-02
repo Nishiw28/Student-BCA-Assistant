@@ -36,14 +36,15 @@ COLLEGE_KEYWORDS = (
 )
 
 UPLOADED_DOC_TRIGGERS = (
-    "uploaded document", "uploaded file", "uploaded pdf", "uploaded notes",
-    "attached document", "attached file", "attached pdf", "attached notes",
-    "this pdf", "this document", "this file", "these notes", "these documents",
-    "the pdf", "the attached", "the uploaded", "from my notes", "from my file",
-    "from my pdf", "from this file", "from this pdf", "from this document",
-    "summarize this", "summarise this", "explain this pdf", "explain this document",
-    "make notes from this", "notes from this", "in the document", "in this pdf",
-    "mentioned in the document", "given in these notes",
+    "uploaded document", "uploaded file", "uploaded pdf", "uploaded doc", "uploaded notes",
+    "attached document", "attached file", "attached pdf", "attached doc", "attached notes",
+    "this pdf", "this document", "this doc", "this file", "these notes", "these documents",
+    "the pdf", "the doc", "the attached", "the uploaded", "attachment", "my doc",
+    "from my notes", "from my file", "from my pdf", "from my doc", "from this file",
+    "from this pdf", "from this doc", "from this document", "summarize this", "summarise this",
+    "explain this pdf", "explain this document", "explain this doc", "explain this", "read this",
+    "read it", "main points", "key points", "isme kya", "make notes from this", "notes from this",
+    "in the document", "in this pdf", "in this doc", "mentioned in the document", "given in these notes",
 )
 
 WEB_TIME_SENSITIVE_TRIGGERS = (

@@ -124,6 +124,33 @@ def view_document(doc_id):
             as_attachment=False,
             download_name=doc.original_name
         )
+
+    from models import DocumentChunk
+    from ai.rag import clean_extracted_text
+    from markupsafe import escape as html_escape
+    chunks = DocumentChunk.query.filter_by(document_id=doc.id).order_by(DocumentChunk.chunk_index.asc()).all()
+    if chunks:
+        text_body = "\n\n".join(clean_extracted_text(c.content) for c in chunks)
+        meta_bits = []
+        if doc.semester:
+            meta_bits.append(f"Semester {doc.semester}")
+        if doc.subject:
+            meta_bits.append(doc.subject)
+        if doc.unit:
+            meta_bits.append(f"Unit {doc.unit}")
+        meta_str = " | ".join(meta_bits) if meta_bits else "Knowledge Base Document"
+        html_doc = (
+            "<!DOCTYPE html><html><head><meta charset='utf-8'>"
+            f"<title>{html_escape(doc.original_name)}</title>"
+            "<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:32px auto;padding:0 18px;color:#1e293b;line-height:1.65;background:#f8fafc;}"
+            ".card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,.04);}"
+            "h1{color:#1a237e;font-size:1.25rem;margin:0 0 6px;} .meta{color:#64748b;font-size:.88rem;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;}"
+            "pre{white-space:pre-wrap;font-family:inherit;font-size:.95rem;margin:0;}</style></head><body><div class='card'>"
+            f"<h1>{html_escape(doc.original_name)}</h1><div class='meta'>{html_escape(meta_str)}</div>"
+            f"<pre>{html_escape(text_body)}</pre></div></body></html>"
+        )
+        return html_doc, 200, {'Content-Type': 'text/html; charset=utf-8'}
+
     return abort(404, description="Document file not found on server.")
 
 
@@ -141,8 +168,10 @@ def student_upload_document():
         return jsonify({'error': 'No file selected.'}), 400
 
     ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else ''
-    if ext not in {'pdf', 'docx', 'txt'}:
-        return jsonify({'error': 'Supported formats for chat attachments are PDF, DOCX, and TXT.'}), 400
+    if ext == 'doc':
+        return jsonify({'error': 'Legacy .doc format is not supported directly. Please save as .docx or .pdf and attach again.'}), 400
+    if ext not in {'pdf', 'docx', 'txt', 'md', 'csv'}:
+        return jsonify({'error': 'Supported formats for chat attachments are PDF, DOCX, TXT, MD, and CSV.'}), 400
 
     from werkzeug.utils import secure_filename
     from ai.rag import process_document
@@ -504,7 +533,11 @@ def chat():
         active_doc_ids = list({d.id for d in conv_docs} | {int(did) for did in req_doc_ids if str(did).isdigit()})
 
         # 2. Resolve follow-up pronouns ("this", "that", "it", "What about Maharashtra?")
-        resolved_query, was_rewritten = rewrite_followup_query(user_message, messages)
+        resolved_query, was_rewritten = rewrite_followup_query(
+            user_message,
+            messages,
+            has_uploaded_docs=bool(active_doc_ids),
+        )
 
         # 3. Intelligent Query Routing
         routing = route_query(resolved_query, conversation_history=messages, active_uploaded_doc_ids=active_doc_ids)

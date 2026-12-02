@@ -18,7 +18,7 @@ from datetime import datetime
 
 from extensions import db
 from models import Document, DocumentChunk, SyllabusTopic
-from ai.embeddings import embed_text, cosine_similarity
+from ai.embeddings import embed_text, cosine_similarity, get_embedding_model
 from ai.rag import clean_extracted_text, RAG_STOPWORDS
 
 
@@ -414,6 +414,8 @@ def match_syllabus_topic(query):
 
     q_emb = embed_text(query + (" " + " ".join(expanded_terms) if expanded_terms else ""))
     term_pats = [(t, re.compile(rf"\b{re.escape(t)}\b")) for t in expanded_terms]
+    lightweight_mode = get_embedding_model() is None
+    min_sim = 0.18 if lightweight_mode else 0.40
 
     best = None
     best_score = 0.0
@@ -440,7 +442,7 @@ def match_syllabus_topic(query):
 
         # Require meaningful topic grounding so random topics (Blockchain, Quantum, etc.) are NEVER forced
         if not code_hit:
-            if sim < 0.40:
+            if sim < min_sim:
                 continue
             if not unique_hits and sim < 0.64:
                 continue
@@ -488,7 +490,8 @@ def match_syllabus_topic(query):
     # Strict confidence cutoff: do not force uncertain matches
     if not best:
         return None
-    if best["confidence"] < 0.56 and not req_codes:
+    min_conf = 0.45 if lightweight_mode else 0.56
+    if best["confidence"] < min_conf and not req_codes:
         return None
     return best
 

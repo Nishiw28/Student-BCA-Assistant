@@ -151,11 +151,17 @@ def _fallback_resolve_followup(user_message, conversation_history):
     return replaced.strip(), True
 
 
-def rewrite_followup_query(user_message, conversation_history=None):
+def rewrite_followup_query(user_message, conversation_history=None, has_uploaded_docs=False):
     """
     Rewrites conversational follow-up pronouns ('this', 'that', 'it') into a standalone
     query before running routing, RAG retrieval, and web search.
     """
+    ql = (user_message or "").lower().strip()
+    if has_uploaded_docs and re.search(
+        r"\b(?:this|it|that|file|pdf|doc|document|notes|attachment|summarize|summarise|read|main points|key points|isme)\b",
+        ql,
+    ):
+        return user_message, False
     if not _needs_context_resolution(user_message, conversation_history):
         return user_message, False
 

@@ -7,7 +7,7 @@ import shutil
 import uuid
 from extensions import db
 from models import Document, DocumentChunk
-from ai.embeddings import embed_text, embed_texts, cosine_similarity
+from ai.embeddings import embed_text, embed_texts, cosine_similarity, get_embedding_model
 from datetime import datetime
 
 def compute_file_hash(filepath):
@@ -219,7 +219,7 @@ def extract_scanned_pdf_via_ocr(filepath):
 def extract_text_from_file(filepath, file_type):
     """Extracts and cleans plain text from PDF, DOCX, and TXT files (preserving [Page N] markers & OCR fallback)."""
     file_type = file_type.lower().strip('.')
-    if file_type == 'txt':
+    if file_type in ('txt', 'md', 'csv', 'log'):
         for encoding in ['utf-8', 'latin-1', 'cp1252']:
             try:
                 with open(filepath, 'r', encoding=encoding, errors='ignore') as f:
@@ -686,13 +686,14 @@ RAG_STOPWORDS = {
     'tell', 'about', 'abt', 'me', 'my', 'your', 'our', 'this', 'that', 'these', 'those', 'it', 'its', 'they', 'them',
     'can', 'you', 'could', 'would', 'should', 'please', 'plz', 'pls', 'know', 'bca', 'ncsc', 'college',
     'unit', 'chapter', 'topic', 'questions', 'question', 'assignment', 'assignments', 'exam', 'ready',
-    'diagram', 'diagrams', 'flowchart', 'table', 'format', 'download', 'pdf', 'txt', 'file', 'document', 'documents',
-    'uploaded', 'attached', 'page', 'pg', 'mention', 'mentioned', 'include', 'including', 'example', 'examples',
+    'diagram', 'diagrams', 'flowchart', 'table', 'format', 'download', 'pdf', 'txt', 'doc', 'file', 'document', 'documents',
+    'uploaded', 'attached', 'attachment', 'page', 'pg', 'mention', 'mentioned', 'include', 'including', 'example', 'examples',
+    'main', 'point', 'points', 'key', 'important', 'content', 'contents', 'read', 'entire', 'whole',
     'india', 'indian', 'pm', 'cm', 'prime', 'minister', 'chief', 'president', 'current', 'latest', 'today', 'todays',
     'news', 'weather', 'gujarat', 'modi', 'narendra',
-    'yeh', 'ye', 'woh', 'wo', 'iska', 'iski', 'iske', 'uska', 'uski', 'uske',
+    'yeh', 'ye', 'woh', 'wo', 'iska', 'iski', 'iske', 'uska', 'uski', 'uske', 'isme', 'likha', 'samjhao',
     'ki', 'ke', 'ka', 'ko', 'se', 'seh', 'banakar', 'banao', 'bnakar', 'doh', 'do', 'dedo', 'extract',
-    'karke', 'karka', 'chahiye', 'mujhe', 'batao', 'agar', 'user',
+    'karke', 'karka', 'chahiye', 'mujhe', 'batao', 'agar', 'user', 'hai', 'kya',
     'sem', 'semester', 'subject', 'subjects', 'paper', 'papers', 'code',
     'syllabus', 'syallbus', 'sylabbus', 'sylabus', 'dena', 'par', 'dono', 'text'
 }
@@ -713,10 +714,18 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
     query_words = [w for w in raw_words if len(w) > 1 and w not in RAG_STOPWORDS]
 
     # For explicit uploaded-document summary / overview / page queries with few content keywords
+    broad_phrases = (
+        'summarize', 'summarise', 'summary', 'explain this', 'describe this', 'read this', 'read it',
+        'read the', 'what is in', 'what is inside', 'whats in', "what's in", 'main points', 'key points',
+        'important points', 'important topics', 'important questions', 'make notes', 'prepare notes',
+        'create notes', 'generate notes', 'notes from', 'overview of', 'about this', 'tell me about',
+        'analyze', 'analyse', 'isme kya', 'samjhao', 'explain the pdf', 'explain the doc',
+        'explain the document', 'explain attached', 'explain uploaded',
+    )
     is_broad_doc_overview = bool(doc_ids) and (
         target_page is not None
         or not query_words
-        or any(k in query_lower for k in ('summarize', 'summarise', 'summary', 'explain this pdf', 'explain this document', 'make notes from', 'notes from this', 'overview of'))
+        or any(k in query_lower for k in broad_phrases)
     )
 
     if not query_words and not is_broad_doc_overview and not intent.get('matched_codes'):
@@ -846,13 +855,15 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
                         score += 0.45
 
             lexical_hits = content_hits + title_hits + exp_content_hits + exp_title_hits
-            if intent.get('aliases') and (exp_content_hits + exp_title_hits) == 0:
+            if not doc_ids and intent.get('aliases') and (exp_content_hits + exp_title_hits) == 0:
                 continue
             if effective_words and lexical_hits == 0:
-                continue
+                min_doc_sim = 0.22 if get_embedding_model() is None else 0.42
+                if not doc_ids or sim < min_doc_sim:
+                    continue
 
-            # Strict term-coverage check to prevent unrelated chunks matching 1 stray word
-            if effective_words and len(effective_words) >= 2 and not expanded_phrases:
+            # Strict term-coverage check for general KB; relaxed for explicit user-attached files
+            if not doc_ids and effective_words and len(effective_words) >= 2 and not expanded_phrases:
                 unique_matched = sum(
                     1 for _, pat in word_patterns
                     if pat.search(content_lower) or pat.search(norm_title)
@@ -861,7 +872,7 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
                 if coverage < 0.50:
                     continue
             else:
-                coverage = 1.0 if lexical_hits > 0 else 0.0
+                coverage = 1.0 if lexical_hits > 0 else 0.5
 
             scored.append((score, coverage, chunk))
         except Exception:

@@ -60,6 +60,9 @@ def create_app():
         elif existing_admin and os.environ.get('ADMIN_PASSWORD') and admin_password and not existing_admin.check_password(admin_password):
             existing_admin.set_password(admin_password)
             db.session.commit()
+
+        from ai.seed_loader import ensure_seed_knowledge_base
+        ensure_seed_knowledge_base()
     
     from blueprints.main import main_bp
     from blueprints.courses import courses_bp
