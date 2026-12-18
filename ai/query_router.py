@@ -27,7 +27,7 @@ COLLEGE_KEYWORDS = (
     "library timing", "library timings", "library hours", "library card",
     "college library", "college facility", "college facilities", "college event",
     "college events", "courses offered", "college course", "college courses",
-    "college faculty", "bca faculty", "college fee", "admission process",
+    "college faculty", "bca faculty", "faculty", "faculties", "principal", "college fee", "admission process",
     "bca sem", "sem 1", "sem 2", "sem 3", "sem 4", "sem 5", "sem 6",
     "sem-1", "sem-2", "sem-3", "sem-4", "sem-5", "sem-6",
     "semester 1", "semester 2", "semester 3", "semester 4", "semester 5", "semester 6",
