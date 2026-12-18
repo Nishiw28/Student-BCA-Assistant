@@ -833,6 +833,9 @@
         <button type="button" id="attachDocBtn" class="attach-icon-btn" title="Attach PDF, DOCX, PPTX, or TXT document" onclick="document.getElementById('chatDocInput').click()">
           <i class="fas fa-paperclip"></i>
         </button>
+        <button type="button" id="voiceMicBtn" class="attach-icon-btn" title="Speak your question (Voice to Text)" onclick="toggleVoiceInput()">
+          <i class="fas fa-microphone"></i>
+        </button>
         <textarea id="chatInput" class="prompt-textarea" rows="1" placeholder="Ask Student BCA Assistant anything, or attach a PDF/DOCX/PPTX/TXT..." autofocus></textarea>
         <button type="submit" id="sendBtn" class="send-circle-btn" title="Send message">
           <i class="fas fa-arrow-up"></i>
@@ -1468,6 +1471,62 @@ if (chatForm && chatInput) {
 }
 const newChatBtn = document.getElementById('newChatBtn');
 if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
+
+let voiceRecognition = null;
+let isVoiceListening = false;
+
+function toggleVoiceInput() {
+  const micBtn = document.getElementById('voiceMicBtn');
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    alert('Voice input is supported in Google Chrome and Microsoft Edge browsers.');
+    return;
+  }
+  if (isVoiceListening && voiceRecognition) {
+    voiceRecognition.stop();
+    return;
+  }
+  voiceRecognition = new SpeechRec();
+  voiceRecognition.lang = 'en-IN';
+  voiceRecognition.interimResults = true;
+  voiceRecognition.continuous = false;
+
+  const baseText = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+  voiceRecognition.onstart = () => {
+    isVoiceListening = true;
+    if (micBtn) {
+      micBtn.style.color = '#dc2626';
+      micBtn.style.background = '#fef2f2';
+      micBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+      micBtn.title = 'Stop listening';
+    }
+    chatInput.placeholder = 'Listening... speak now';
+  };
+  voiceRecognition.onresult = (event) => {
+    let transcript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    chatInput.value = baseText + transcript;
+    chatInput.style.height = 'auto';
+    chatInput.style.height = Math.min(chatInput.scrollHeight, 130) + 'px';
+  };
+  voiceRecognition.onerror = () => {
+    isVoiceListening = false;
+  };
+  voiceRecognition.onend = () => {
+    isVoiceListening = false;
+    if (micBtn) {
+      micBtn.style.color = '';
+      micBtn.style.background = '';
+      micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+      micBtn.title = 'Speak your question (Voice to Text)';
+    }
+    chatInput.placeholder = 'Ask Student BCA Assistant anything, or attach a PDF/DOCX/PPTX/TXT...';
+    chatInput.focus();
+  };
+  voiceRecognition.start();
+}
 
 const SIGNED_IN_EMAIL = {{ (student_user.email if student_user else '')|tojson }};
 const HAS_SERVER_CONVS = {{ (conversations|length if conversations else 0)|tojson }};

@@ -65,7 +65,7 @@ COLLEGE_FACTS = {
     },
     "faculty": {
         "title": "Department of Computer Science & BCA Faculty at NCSC",
-        "keywords": ["faculty", "teacher", "teachers", "professor", "professors", "staff", "shreya", "swapnil", "isha", "chetan", "hod", "mentor"],
+        "keywords": ["faculty", "faculties", "teacher", "teachers", "professor", "professors", "staff", "lecturer", "lecturers", "shreya", "swapnil", "isha", "chetan", "hod", "mentor"],
         "source_name": "NCSC BCA & CS Faculty Directory",
         "source_url": "/faculty",
         "content": (
@@ -75,6 +75,19 @@ COLLEGE_FACTS = {
             "- Ms. Isha A. Shah — Assistant Professor | M.C.A., SET, PhD (Pursuing)\n"
             "- Mr. Chetan B. Parmar — Assistant Professor | M.C.A., UGC NET, SET, PhD (Pursuing)\n"
             "Note: NCSC also has faculty across Science, Commerce, and Management departments; check the college office or official portal for other departments."
+        ),
+    },
+    "principal": {
+        "title": "From the Principal's Desk — NCSC Bharuch",
+        "keywords": ["principal", "kaushal patel", "dr. kaushal", "head of college", "principal desk", "principal message"],
+        "source_name": "NCSC Principal's Desk",
+        "source_url": "/principal",
+        "content": (
+            "Principal of Narmada College of Science & Commerce (NCSC), Bharuch:\n"
+            "- Name: Dr. Kaushal Patel (Principal, NCSC, Zadeshwar Road, Bharuch).\n"
+            "- Affiliation & Trust: Managed by Narmada Education & Scientific Research Society (NESRS) and affiliated with Veer Narmad South Gujarat University (VNSGU), Surat.\n"
+            "- Message & Vision: Guided by the motto 'विज्ञानं यज्ञं तनुते' (Science Expands the Yajna of Knowledge), NCSC focuses on holistic student development combining classroom learning, computer laboratories, library resources, cultural & NSS activities, and value-based education.\n"
+            "- Official Portal: https://new.narmadacollege.ac.in/"
         ),
     },
     "admissions": {
@@ -119,7 +132,9 @@ def retrieve_college_portal_facts(query):
             hits += 4
         if key == "facilities" and any(w in ql for w in ("facility", "facilities", "lab", "labs", "conference hall", "sports")):
             hits += 4
-        if key == "faculty" and any(w in ql for w in ("faculty", "professor", "teacher")):
+        if key == "faculty" and any(w in ql for w in ("faculty", "faculties", "professor", "professors", "teacher", "teachers", "staff")):
+            hits += 4
+        if key == "principal" and any(w in ql for w in ("principal", "kaushal patel", "head of college")):
             hits += 4
         if key == "admissions" and any(w in ql for w in ("admission", "gcas", "documents required")):
             hits += 4
