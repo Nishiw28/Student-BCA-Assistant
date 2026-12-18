@@ -1033,20 +1033,25 @@ def chat():
 
         # 3E. Route: Syllabus-First Check for Academic/General Queries, else General AI Knowledge
         elif route == 'general_ai':
-            try:
-                from ai.syllabus_rag import match_syllabus_topic, retrieve_subject_notes
-                syllabus_match = match_syllabus_topic(resolved_query)
-                if syllabus_match:
-                    route = 'syllabus_rag'
-                    doc_context, doc_sources, doc_relevance = retrieve_subject_notes(
-                        resolved_query, syllabus_match, top_k=8 if format_info.get('is_detailed') else 6
-                    )
-                    if not doc_context:
-                        web_context, web_citations = search_web_knowledge(
-                            _prepare_web_search_query(resolved_query), max_results=4, deep_fetch=True
+            is_learning_rec = bool(re.search(
+                r"\b(?:best\s+(?:tools|ide|websites|apps|books|resources|courses|platform)|how\s+to\s+learn|roadmap|from\s+beginning|for\s+beginners|tutorial)\b",
+                resolved_query.lower(),
+            ))
+            if not is_learning_rec:
+                try:
+                    from ai.syllabus_rag import match_syllabus_topic, retrieve_subject_notes
+                    syllabus_match = match_syllabus_topic(resolved_query)
+                    if syllabus_match:
+                        route = 'syllabus_rag'
+                        doc_context, doc_sources, doc_relevance = retrieve_subject_notes(
+                            resolved_query, syllabus_match, top_k=8 if format_info.get('is_detailed') else 6
                         )
-            except Exception as sym_err:
-                print("Syllabus matching note:", sym_err)
+                        if not doc_context:
+                            web_context, web_citations = search_web_knowledge(
+                                _prepare_web_search_query(resolved_query), max_results=4, deep_fetch=True
+                            )
+                except Exception as sym_err:
+                    print("Syllabus matching note:", sym_err)
 
         # Assemble clean context for Grok LLM
         combined_context = ""
