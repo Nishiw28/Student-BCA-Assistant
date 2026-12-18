@@ -60,6 +60,7 @@ WEB_TIME_SENSITIVE_TRIGGERS = (
     "abhi", "aaj", "live", "stock market", "share price", "highest earning", "top gainer",
     "nifty", "sensex", "gold rate", "silver rate", "bitcoin", "crypto", "cricket", "score",
     "match", "ipl", "election", "who won",
+    "geeksforgeeks", "geeks for geeks", "javatpoint", "w3schools", "tutorialspoint",
 )
 
 AMBIGUOUS_CM_PATTERNS = (

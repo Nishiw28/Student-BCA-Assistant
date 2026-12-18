@@ -499,6 +499,68 @@ def _search_duckduckgo_instant(query, max_results=3):
     return "\n\n".join(snippets), citations
 
 
+def _extract_requested_site(query):
+    """Detects explicit tutorial site requests (e.g. 'from geeksforgeeks') and returns (site_domain, clean_topic)."""
+    ql = (query or "").lower()
+    site_map = [
+        (r"\b(?:from|on|in|via|by)?\s*(?:geeks\s*for\s*geeks|geeksforgeeks|gfg)\b", "geeksforgeeks.org", "GeeksforGeeks"),
+        (r"\b(?:from|on|in|via|by)?\s*(?:javatpoint|tpointtech)\b", "javatpoint.com", "Javatpoint"),
+        (r"\b(?:from|on|in|via|by)?\s*w3schools\b", "w3schools.com", "W3Schools"),
+        (r"\b(?:from|on|in|via|by)?\s*tutorialspoint\b", "tutorialspoint.com", "TutorialsPoint"),
+    ]
+    for pat, dom, label in site_map:
+        if re.search(pat, ql):
+            topic = re.sub(pat, " ", query, flags=re.IGNORECASE)
+            topic = re.sub(r"\s+", " ", topic).strip(" ?.,:-")
+            return dom, label, (topic or query)
+    return None, None, query
+
+
+def _fetch_direct_gfg_article(topic):
+    """Fetches a real GeeksforGeeks article directly by slug when available."""
+    core = re.sub(r"^(?:what\s+is|explain|define|about)\s+", "", (topic or "").strip(), flags=re.IGNORECASE).strip()
+    slug = re.sub(r"[^a-z0-9]+", "-", core.lower()).strip("-")
+    if not slug:
+        return "", None
+    candidates = [
+        f"https://www.geeksforgeeks.org/{slug}/",
+        f"https://www.geeksforgeeks.org/what-is-{slug}/",
+        f"https://www.geeksforgeeks.org/artificial-intelligence/what-is-{slug}/",
+        f"https://www.geeksforgeeks.org/{slug}-ai/",
+        f"https://www.geeksforgeeks.org/what-is-{slug}-ai/",
+    ]
+    for url in candidates:
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+            )
+            with urllib.request.urlopen(req, timeout=7) as r:
+                if r.status != 200:
+                    continue
+                raw = r.read(140000).decode("utf-8", errors="ignore")
+            title_m = re.search(r"<title[^>]*>(.*?)</title>", raw, flags=re.IGNORECASE | re.DOTALL)
+            page_title = html_lib.unescape(re.sub(r"<[^>]+>", "", title_m.group(1))).strip() if title_m else ""
+            if "page not found" in page_title.lower() or "404" in page_title.lower():
+                continue
+            body_html = re.sub(r"<(script|style|noscript|nav|header|footer)[^>]*>[\s\S]*?</\1>", " ", raw, flags=re.IGNORECASE)
+            text = html_lib.unescape(re.sub(r"<[^>]+>", " ", body_html))
+            text = re.sub(r"\s+", " ", text).strip()
+            if len(text) < 250 or not any(w in text.lower() for w in slug.split("-") if len(w) > 2):
+                continue
+            cit = {
+                "name": page_title[:75] or f"{core.title()} - GeeksforGeeks",
+                "title": page_title[:75] or f"{core.title()} - GeeksforGeeks",
+                "source": "GeeksforGeeks",
+                "url": url,
+                "score": 0.96,
+            }
+            return f"[GEEKSFORGEEKS VERIFIED ARTICLE: {page_title}]\nURL: {url}\n{text[:2800]}", cit
+        except Exception:
+            continue
+    return "", None
+
+
 def search_web_knowledge(query, max_results=4, deep_fetch=False):
     """
     Unified live web search router:
@@ -539,7 +601,34 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
         except Exception as se:
             print("SerpApi fallback warning:", se)
 
-    # 1. Weather queries (never fall through to unrelated Wikipedia articles if weather fails)
+    # 1. Explicit tutorial site request (e.g. 'from geeksforgeeks', 'from javatpoint', 'from w3schools')
+    site_dom, site_label, topic_clean = _extract_requested_site(clean_query)
+    if site_dom:
+        site_snippets = []
+        site_cits = []
+        if site_dom == "geeksforgeeks.org":
+            gfg_txt, gfg_cit = _fetch_direct_gfg_article(topic_clean)
+            if gfg_txt and gfg_cit:
+                site_snippets.append(gfg_txt)
+                site_cits.append(gfg_cit)
+        # Also query site-scoped Google News RSS (strictly keeping results from that site)
+        core_topic = re.sub(r"^(?:what\s+is|explain|define)\s+", "", topic_clean, flags=re.IGNORECASE).strip() or topic_clean
+        n_ctx, n_cits = search_news_rss(f"site:{site_dom} {core_topic}", max_results=4)
+        for nc in n_cits:
+            title_l = (nc.get("title") or "").lower()
+            src_l = (nc.get("source") or "").lower()
+            if site_label.lower() in title_l or site_label.lower() in src_l or site_dom in (nc.get("url") or "").lower():
+                if not any(c.get("url") == nc.get("url") for c in site_cits):
+                    site_cits.append(nc)
+        if n_ctx and site_cits:
+            site_snippets.append(n_ctx)
+        if site_snippets and site_cits:
+            return "\n\n".join(site_snippets), site_cits[:5]
+        # Update clean_query to topic_clean so Wikipedia/fallback never searches the word "geeks"
+        clean_query = topic_clean
+        ql = clean_query.lower()
+
+    # 2. Weather queries (never fall through to unrelated Wikipedia articles if weather fails)
     if any(w in ql for w in ("weather", "temperature", "forecast")):
         return search_weather(clean_query)
 
@@ -570,11 +659,18 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
 
     # Also query Wikipedia (for current officeholders like PM/CM, or rich sections when deep_fetch=True)
     wiki_text, wiki_cit, _ = search_wikipedia(clean_query, max_sections=6 if deep_fetch else 3)
-    if wiki_text:
-        snippets.append(wiki_text)
-        if wiki_cit and wiki_cit["url"] not in seen_urls:
-            seen_urls.add(wiki_cit["url"])
-            citations.append(wiki_cit)
+    if wiki_text and wiki_cit:
+        # Guard against off-topic Wikipedia mismatches (e.g. "Freaks and Geeks" for "agentic")
+        core_terms = [
+            w for w in re.findall(r"[a-z0-9]+", ql)
+            if len(w) > 3 and w not in {"what", "when", "where", "which", "explain", "define", "about", "from", "with"}
+        ]
+        wt_low = wiki_text.lower()
+        if not core_terms or any(t in wt_low for t in core_terms):
+            snippets.append(wiki_text)
+            if wiki_cit["url"] not in seen_urls:
+                seen_urls.add(wiki_cit["url"])
+                citations.append(wiki_cit)
 
     # If the user asked about PM of India / CM of a state and DDG didn't already name the current person,
     # also run a targeted news/entity check for the current officeholder.
