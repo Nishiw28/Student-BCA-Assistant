@@ -990,6 +990,9 @@ def retrieve_context_with_meta(query, top_k=6, exclude_syllabus=False, doc_ids=N
         overall_cov = sum(1 for _, pat in word_patterns if pat.search(combined_lower)) / len(effective_words)
     else:
         overall_cov = max_cov
+    # Prevent weak/unrelated KB documents from being attached when querying the college knowledge base
+    if not doc_ids and (max_score < 0.36 or (effective_words and overall_cov < 0.45 and max_score < 0.45)):
+        return '', [], 'none'
     relevance = 'high' if (max_score >= 0.42 and overall_cov >= 0.85) else 'partial'
     return '\n\n'.join(context_parts), sources, relevance
 

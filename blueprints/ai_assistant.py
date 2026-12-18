@@ -1080,17 +1080,15 @@ def chat():
             if web_context:
                 combined_context += f"WEB SEARCH VERIFIED INFORMATION:\n{web_context}\n\n"
 
-        # Combine verified sources cleanly (portal + docs + web citations)
-        all_sources = list(portal_sources) + list(doc_sources)
-        if web_citations and (
-            route in ('web_search', 'hybrid_college_web')
-            or (route == 'syllabus_rag' and not doc_sources)
-            or (route == 'uploaded_doc' and doc_relevance in ('partial', 'none'))
-            or (notes_mode and not doc_sources)
-        ):
+        # Combine verified sources cleanly: NEVER attach KB/syllabus docs when web search answered instead
+        include_docs = bool(doc_context) and doc_relevance != 'none' and not (
+            route in ('college_rag', 'hybrid_college_web') and _is_syllabus_outline_only(resolved_query, doc_sources) and bool(web_context)
+        )
+        all_sources = list(portal_sources) + (list(doc_sources) if include_docs else [])
+        if web_citations and web_context:
             for cit in web_citations:
                 all_sources.append({
-                    'name': cit.get('title', 'Web Reference'),
+                    'name': cit.get('name') or cit.get('title') or 'Web Reference',
                     'source': cit.get('source', 'Web Search'),
                     'url': cit.get('url', ''),
                     'score': 0.85,

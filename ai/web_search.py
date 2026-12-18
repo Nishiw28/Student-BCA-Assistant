@@ -589,7 +589,37 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
                     seen_urls.add(c["url"])
                     citations.insert(0, c)
 
-    # 4. Universal Google News RSS fallback if DDG Instant + Wikipedia returned nothing
+    # 4. StackExchange (StackOverflow) free API for technical/programming queries if no DDG/Wiki/News links yet
+    if not citations:
+        try:
+            import gzip
+            so_q = urllib.parse.quote(clean_query[:120])
+            so_url = f"https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q={so_q}&site=stackoverflow&pagesize=3"
+            so_req = urllib.request.Request(so_url, headers={"User-Agent": _USER_AGENT, "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(so_req, timeout=8) as r:
+                raw_bytes = r.read()
+                if r.headers.get("Content-Encoding", "").lower() == "gzip" or raw_bytes[:2] == b"\x1f\x8b":
+                    raw_bytes = gzip.decompress(raw_bytes)
+                so_data = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
+            so_parts = []
+            for item in (so_data.get("items") or [])[:3]:
+                t = html_lib.unescape(item.get("title") or "").strip()
+                lk = (item.get("link") or "").strip()
+                if t and lk:
+                    so_parts.append(f"- **{t}** ({lk})")
+                    citations.append({
+                        "name": f"StackOverflow — {t[:60]}",
+                        "title": f"StackOverflow — {t[:60]}",
+                        "source": "StackOverflow",
+                        "url": lk,
+                        "score": 0.88,
+                    })
+            if so_parts:
+                snippets.append("TECHNICAL_WEB_REFERENCES:\n" + "\n".join(so_parts))
+        except Exception as so_err:
+            print("StackExchange search warning:", so_err)
+
+    # 5. Universal Google News RSS fallback if still empty
     if not snippets:
         n_ctx, n_cits = search_news_rss(clean_query, max_results=max(max_results, 5))
         if n_ctx:

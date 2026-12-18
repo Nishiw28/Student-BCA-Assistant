@@ -35,6 +35,7 @@ uploads/*
 *.log
 nul
 browser_evidence/
+Student_BCA_Assistant_Code.zip
 
 # IDEs & OS files
 .vscode/
