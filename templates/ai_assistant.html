@@ -1474,6 +1474,8 @@ if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
 
 let voiceRecognition = null;
 let isVoiceListening = false;
+let manualVoiceStop = false;
+let committedVoiceText = '';
 
 function toggleVoiceInput() {
   const micBtn = document.getElementById('voiceMicBtn');
@@ -1483,38 +1485,54 @@ function toggleVoiceInput() {
     return;
   }
   if (isVoiceListening && voiceRecognition) {
+    manualVoiceStop = true;
     voiceRecognition.stop();
     return;
   }
+  manualVoiceStop = false;
+  committedVoiceText = chatInput.value ? (chatInput.value.trim() + ' ') : '';
+
   voiceRecognition = new SpeechRec();
   voiceRecognition.lang = 'en-IN';
   voiceRecognition.interimResults = true;
-  voiceRecognition.continuous = false;
+  voiceRecognition.continuous = true;
 
-  const baseText = chatInput.value ? (chatInput.value.trim() + ' ') : '';
   voiceRecognition.onstart = () => {
     isVoiceListening = true;
     if (micBtn) {
       micBtn.style.color = '#dc2626';
       micBtn.style.background = '#fef2f2';
-      micBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+      micBtn.innerHTML = '<i class="fas fa-stop-circle"></i>';
       micBtn.title = 'Stop listening';
     }
-    chatInput.placeholder = 'Listening... speak now';
+    chatInput.placeholder = 'Listening... click mic again to stop';
   };
   voiceRecognition.onresult = (event) => {
-    let transcript = '';
-    for (let i = 0; i < event.results.length; i++) {
-      transcript += event.results[i][0].transcript;
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const txt = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        committedVoiceText += txt + ' ';
+      } else {
+        interim += txt;
+      }
     }
-    chatInput.value = baseText + transcript;
+    chatInput.value = (committedVoiceText + interim).trimStart();
     chatInput.style.height = 'auto';
     chatInput.style.height = Math.min(chatInput.scrollHeight, 130) + 'px';
   };
-  voiceRecognition.onerror = () => {
-    isVoiceListening = false;
+  voiceRecognition.onerror = (ev) => {
+    if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+      manualVoiceStop = true;
+    }
   };
   voiceRecognition.onend = () => {
+    if (!manualVoiceStop) {
+      try {
+        voiceRecognition.start();
+        return;
+      } catch (e) {}
+    }
     isVoiceListening = false;
     if (micBtn) {
       micBtn.style.color = '';

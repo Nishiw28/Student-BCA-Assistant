@@ -517,7 +517,7 @@ def _extract_requested_site(query):
 
 
 def _fetch_direct_gfg_article(topic):
-    """Fetches a real GeeksforGeeks article directly by slug when available."""
+    """Fetches a real GeeksforGeeks article directly by slug or ?s= search."""
     core = re.sub(r"^(?:what\s+is|explain|define|about)\s+", "", (topic or "").strip(), flags=re.IGNORECASE).strip()
     slug = re.sub(r"[^a-z0-9]+", "-", core.lower()).strip("-")
     if not slug:
@@ -525,10 +525,34 @@ def _fetch_direct_gfg_article(topic):
     candidates = [
         f"https://www.geeksforgeeks.org/{slug}/",
         f"https://www.geeksforgeeks.org/what-is-{slug}/",
+        f"https://www.geeksforgeeks.org/dsa/{slug}/",
+        f"https://www.geeksforgeeks.org/python/{slug}/",
+        f"https://www.geeksforgeeks.org/machine-learning/{slug}/",
+        f"https://www.geeksforgeeks.org/artificial-intelligence/{slug}/",
         f"https://www.geeksforgeeks.org/artificial-intelligence/what-is-{slug}/",
+        f"https://www.geeksforgeeks.org/dbms/{slug}/",
+        f"https://www.geeksforgeeks.org/operating-systems/{slug}/",
+        f"https://www.geeksforgeeks.org/computer-networks/{slug}/",
         f"https://www.geeksforgeeks.org/{slug}-ai/",
         f"https://www.geeksforgeeks.org/what-is-{slug}-ai/",
     ]
+    # Also discover matching article links from GeeksforGeeks ?s= search
+    try:
+        s_url = f"https://www.geeksforgeeks.org/?s={urllib.parse.quote(core)}"
+        s_req = urllib.request.Request(s_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
+        with urllib.request.urlopen(s_req, timeout=7) as sr:
+            s_html = sr.read(80000).decode("utf-8", "ignore")
+        slug_words = [w for w in slug.split("-") if len(w) > 2]
+        for found_u in re.findall(r'href="(https://www\.geeksforgeeks\.org/[a-z0-9/-]+/)"', s_html):
+            if "/page/" in found_u or "/tag/" in found_u or "/category/" in found_u:
+                continue
+            if slug_words and any(w in found_u.lower() for w in slug_words) and found_u not in candidates:
+                candidates.append(found_u)
+                if len(candidates) >= 16:
+                    break
+    except Exception:
+        pass
+
     for url in candidates:
         try:
             req = urllib.request.Request(
