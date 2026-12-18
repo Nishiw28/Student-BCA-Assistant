@@ -548,6 +548,8 @@ def retrieve_subject_notes(query, syllabus_match, top_k=6):
 
     q_emb = embed_text(f"{query} {syllabus_match['subject']} {syllabus_match['unit_title']}")
     pats = [(w, re.compile(rf"\b{re.escape(w)}\b")) for w in all_terms]
+    broad_terms = {"ai", "data", "system", "systems", "unit", "chapter", "notes", "note", "detail", "details", "introduction", "overview"}
+    q_specific_pats = [re.compile(rf"\b{re.escape(w)}\b") for w in q_words if w not in broad_terms and not w.isdigit()]
 
     scored = []
     for ch in chunks:
@@ -565,6 +567,8 @@ def retrieve_subject_notes(query, syllabus_match, top_k=6):
 
         # Require real lexical or strong semantic match so unrelated unit notes aren't forced
         if c_hits == 0 and d_hits == 0 and sim < 0.50:
+            continue
+        if q_specific_pats and not any(p.search(cl) or p.search(dl) for p in q_specific_pats) and sim < 0.58:
             continue
 
         score = sim + 0.14 * min(c_hits, 4) + 0.18 * min(d_hits, 3)
