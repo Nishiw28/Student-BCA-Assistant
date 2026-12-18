@@ -589,8 +589,8 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
                     seen_urls.add(c["url"])
                     citations.insert(0, c)
 
-    # 4. StackExchange (StackOverflow) free API for technical/programming queries if no DDG/Wiki/News links yet
-    if not citations:
+    # 4. StackExchange (StackOverflow) free API for technical/programming queries when few citations exist
+    if len(citations) < 2:
         try:
             import gzip
             so_q = urllib.parse.quote(clean_query[:120])
@@ -619,8 +619,8 @@ def search_web_knowledge(query, max_results=4, deep_fetch=False):
         except Exception as so_err:
             print("StackExchange search warning:", so_err)
 
-    # 5. Universal Google News RSS fallback if still empty
-    if not snippets:
+    # 5. Universal Google News RSS fallback if still empty or deep_fetch needs extra web citations
+    if not snippets or (deep_fetch and len(citations) < 2):
         n_ctx, n_cits = search_news_rss(clean_query, max_results=max(max_results, 5))
         if n_ctx:
             snippets.append(n_ctx)

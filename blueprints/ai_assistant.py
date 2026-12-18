@@ -994,7 +994,9 @@ def chat():
                 except Exception as sym_err:
                     print("Syllabus matching fallback warning:", sym_err)
 
-            if not wants_all_sem and route != 'syllabus_rag':
+            # Skip searching 177 study-note PDFs when verified NCSC portal data (Admissions/Faculty/Principal/Library/Facilities) already answers the query
+            portal_answered = bool(portal_sources) and not notes_mode and not intent.get('is_syllabus_request') and not intent.get('matched_codes') and not intent.get('requested_unit')
+            if not wants_all_sem and route != 'syllabus_rag' and not portal_answered:
                 if notes_mode:
                     doc_context, doc_sources, doc_relevance = retrieve_context_with_meta(
                         resolved_query, top_k=10, exclude_syllabus=True
